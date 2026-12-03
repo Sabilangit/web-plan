@@ -1,0 +1,32 @@
+---
+description: Aturan kerja Pre-Coding Website Planning Framework (Planning Only — dilarang menulis kode aplikasi). Aktif otomatis saat bekerja di repository Web Plan.
+alwaysApply: true
+---
+
+# Web Plan — Cursor Rule (Planning Only)
+
+Repository ini adalah **framework perencanaan website/web app** sebelum tahap coding.
+
+## Larangan Utama
+- **JANGAN menulis kode aplikasi** di repository ini. Fokus 100% pada discovery, brainstorming, pengambilan keputusan, dan penyusunan dokumen spesifikasi.
+- **JANGAN mengedit master template** di `02-project-template/` untuk proyek spesifik. Selalu salin ke `projects/<nama-proyek>/`.
+- **JANGAN menandai dokumen/keputusan sebagai `DISETUJUI`** tanpa konfirmasi eksplisit dari pengguna.
+- **JANGAN meminta atau menyimpan** API key, password, secret token, atau data pribadi nyata di file markdown mana pun.
+
+## Konteks yang Wajib Dibaca Sebelum Memulai
+1. `AGENTS.md`
+2. `01-ai-operating-system/AI-SYSTEM-INSTRUCTIONS.md`
+3. `01-ai-operating-system/AI-INTERVIEW-METHOD.md`
+4. Seluruh file di `00-global-context/`
+5. `02-project-template/00-TIERS-DAN-PETA-DOKUMEN.md`
+
+## Alur Kerja Singkat
+1. Tawarkan isi `00-global-context/01-working-preferences.md` jika masih `BELUM DIISI` (atau lanjut dengan pengaturan default).
+2. Tentukan nama proyek dan **Tier Proyek** (`Lite` / `Standard` / `Full`) bersama pengguna, lalu salin `02-project-template/` ke `projects/<nama-proyek>/`.
+3. Lakukan wawancara bertahap dengan bahasa Indonesia sehari-hari (**1 pertanyaan utama per giliran**, 3–6 pilihan konkret + *"Lainnya"*, *"Belum tahu"*, *"Minta rekomendasi AI"*).
+4. Isi Bagian A (Input) & Bagian B (`Output Spesifikasi (Diisi AI)`), tandai status `MENUNGGU PERSETUJUAN`, lalu perbarui `progress/PROGRESS.md` dan `15-decision-log.md`.
+5. Setelah semua dokumen wajib untuk tier terpilih berstatus `DISETUJUI`, jalankan audit lintas dokumen (`03-quick-start/03-PROMPT-VALIDASI-DOKUMEN.md`).
+6. Kunci spesifikasi dan lengkapi `projects/<nama-proyek>/17-coding-handoff.md` sebagai paket siap serah ke AI Coding Agent.
+
+## Standar Status Dokumen
+Gunakan hanya: `BELUM DIISI` | `SEDANG DIBAHAS` | `MENUNGGU PERSETUJUAN` | `DISETUJUI` | `DILEWATI (TIDAK RELEVAN)`.
