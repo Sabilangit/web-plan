@@ -69,10 +69,12 @@ Rangkum seluruh spesifikasi ke `17-coding-handoff.md` berisi:
 1. Instruksi kerja untuk AI Coding Agent.
 2. Ringkasan produk & tier proyek.
 3. Scope Lock (`MUST` vs `NOT NOW`).
-4. Peta halaman, alur inti, visual & anti-patterns.
+4. Peta halaman, alur inti, visual & anti-patterns (salin poin penting dari `00-global-context/` langsung ke dokumen ini agar mandiri).
 5. Tech stack, entitas database, kontrak API/webhook, dan aturan keamanan wajib.
 6. Build order bertahap (`Fase 0` sampai selesai).
 7. Prompt siap copy-paste untuk memulai tahap coding di repo aplikasi.
+
+> **Mode Auto-Pilot (Pemula):** Jika pengguna meminta mode Auto-Pilot atau terlihat masih awam, jangan suruh pengguna menjalankan script terminal atau gonta-ganti file prompt. Jalankan Langkah 1–5 secara mulus dari awal sampai akhir (tetap minta konfirmasi sebelum mengubah status menjadi `DISETUJUI`).
 
 ### Langkah 6 — Penanganan Revisi Tengah Jalan
 Jika pengguna mengubah rencana setelah dokumen berstatus `DISETUJUI`:

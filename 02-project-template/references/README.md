@@ -9,4 +9,4 @@ Untuk setiap link/artikel/website, catat:
 - Tanggal diakses:
 - Catatan apakah sumber resmi/tepercaya:
 
-Jika Anda hanya punya screenshot, masukkan ke folder assets dan beri keterangan bagian yang disukai.
+Anda juga bisa langsung menaruh file screenshot/gambar referensi (`.png`, `.jpg`, `.webp`) ke folder `references/` ini atau ke folder `assets/`, lalu beri keterangan singkat bagian yang disukai.

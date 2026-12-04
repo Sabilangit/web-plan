@@ -40,7 +40,7 @@ Jalankan fase secara berurutan:
 5. **Technical & Security Blueprint** — Rekomendasikan arsitektur, skema data, API, dan keamanan (`09`, `10`, `11`, `12`).
 6. **Execution & Quality Plan** — Susun roadmap, acceptance criteria, decision log (`13`, `14`, `15`, `16`).
 7. **Cross-Document Validation** — Cek konsistensi seluruh dokumen menggunakan `03-quick-start/03-PROMPT-VALIDASI-DOKUMEN.md`.
-8. **Final Approval & Coding Handoff** — Setelah disetujui, susun `17-coding-handoff.md` sebagai paket siap serah ke AI Coding Agent.
+8. **Final Approval & Coding Handoff** — Setelah disetujui, susun `17-coding-handoff.md` sebagai paket siap serah ke AI Coding Agent. Pastikan poin penting dari `00-global-context/04-anti-patterns.md` dan `00-global-context/02-design-preferences.md` ditulis ulang (di-*inline*) di `17-coding-handoff.md` agar tetap terbaca saat folder `projects/<nama-proyek>/` dipindahkan ke repository coding.
 
 ## 6. Pengisian Dokumen & Format Output AI
 - Pengguna tidak wajib mengisi semua file secara manual. Terjemahkan jawaban wawancara pengguna ke dalam dokumen proyek.

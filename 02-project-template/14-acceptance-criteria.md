@@ -40,4 +40,6 @@
 - [ ] **States:** Semua halaman & aksi penting menangani state `loading`, `empty`, dan `error`.
 - [ ] **Aksesibilitas:** Navigasi keyboard berfungsi, kontras warna memenuhi `08-design-system.md`.
 - [ ] **Keamanan:** Akses tanpa login / role salah ditolak di server (khusus `Standard` / `Full`).
+- [ ] **Konten & Aset:** Tidak ada teks dummy (*Lorem Ipsum*) atau placeholder gambar tersisa; aset dan copywriting utama sudah terpasang.
+- [ ] **SEO & Metadata:** Halaman publik memiliki `title`, `meta description`, favicon, dan Open Graph dasar.
 - [ ] **Anti-Patterns:** Tidak melanggar larangan keras di `00-global-context/04-anti-patterns.md`.

@@ -48,7 +48,7 @@
 ## 5. Arahan Visual, Design System & Anti-Patterns
 - **Konsep Visual Disetujui:** *(dari `06-visual-direction.md`)*
 - **Token Warna & Tipografi Utama:** *(ringkasan dari `08-design-system.md`)*
-- **Larangan Keras (Anti-Patterns):** *(diambil dari `00-global-context/04-anti-patterns.md` + khusus proyek)*
+- **Preferensi Desain & Larangan Keras (Anti-Patterns):** *(WAJIB salin/tulis ulang poin penting dari `00-global-context/02-design-preferences.md` & `00-global-context/04-anti-patterns.md` + khusus proyek di sini agar dokumen ini tetap mandiri saat dipindah ke repo coding)*
 - **Aset Tersedia:** *(cek folder `assets/` dan `references/`)*
 
 ---
@@ -59,6 +59,7 @@
 - **Entitas Database Utama:** *(ringkasan dari `10-database-schema.md`, atau tulis "Statis / Tanpa Database" untuk tier Lite)*
 - **Integrasi & API:** *(ringkasan dari `11-api-specification.md`)*
 - **Aturan Keamanan Wajib:** *(ringkasan dari `12-security-specification.md`)*
+- **Deployment & Seed Data:** *(target hosting, domain, serta kebutuhan data awal/seed jika ada)*
 - **Environment Variables Dibutuhkan (nama saja):** ...
 
 ---
@@ -82,6 +83,9 @@
 
 ```markdown
 Baca `docs/planning/17-coding-handoff.md` terlebih dahulu sebagai panduan utama.
-Ikuti ruang lingkup `MUST`, design system, aturan keamanan, dan anti-patterns yang tertulis di sana serta dokumen pendukung `01`–`16`.
+Sebelum menulis kode pertama, cek skill yang sudah aktif di environment kamu (terutama untuk Frontend/UI Design, Accessibility, Security, dan Browser Testing). Jika ada skill pendukung yang belum terpasang:
+- Di Antigravity: sarankan plugin/skill Marketplace yang relevan agar bisa langsung saya tambahkan.
+- Di Claude Code / Cursor / Windsurf / CLI lain: tawarkan perintah `npx skills add ...` (misal `anthropics/skills@frontend-design` atau dari `obra/superpowers`), lalu langsung jalankan pemasangannya begitu saya menyetujui.
+Setelah skill siap, ikuti ruang lingkup `MUST`, design system, aturan keamanan, dan anti-patterns yang tertulis di `17-coding-handoff.md` serta dokumen pendukung `01`–`16`.
 Mulai dari Fase 0 (Setup & Foundation) saja dulu. Jangan langsung loncat ke fase berikutnya sebelum Fase 0 berjalan dan terverifikasi.
 ```

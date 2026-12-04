@@ -11,7 +11,7 @@ Tampilkan ringkasan akhir dengan bahasa sederhana yang mencakup:
 1. Ringkasan produk, target pengguna, dan tier proyek.
 2. Ruang lingkup versi pertama (fitur `MUST`) dan apa yang sengaja ditunda (`NOT NOW`).
 3. Peta halaman (sitemap) dan alur utama pengguna.
-4. Ringkasan arah visual, design tokens, dan anti-patterns yang wajib dipatuhi.
+4. Ringkasan arah visual, design tokens, dan anti-patterns yang wajib dipatuhi (tulis ulang poin anti-patterns & preferensi desain dari `00-global-context/` langsung ke dalam `17-coding-handoff.md` agar mandiri saat dipindah ke repo coding).
 5. Tech stack yang dipilih beserta alasannya, struktur data inti, dan aturan keamanan.
 6. Urutan fase implementasi (build order) untuk AI Coding Agent.
 7. Kriteria penerimaan (acceptance criteria) agar hasil coding bisa langsung diuji.

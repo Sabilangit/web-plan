@@ -6,7 +6,28 @@ Dirancang ramah untuk **pemula maupun developer** agar AI tidak langsung asal co
 
 > **Fokus Repository Ini:** `Planning Only` — Kamu cukup bercerita dengan bahasa sehari-hari, AI membimbing lewat wawancara bertahap, lalu menghasilkan paket spesifikasi konsisten (`01`–`16`) + satu file master handoff (`17-coding-handoff.md`) yang siap diberikan ke AI Coding Agent.
 >
-> **Baru pertama kali mampir?** Baca **[TUTORIAL.md](TUTORIAL.md)** untuk panduan lengkap dari nol sampai cara pindah ke repo coding, atau **[PANDUAN-UNTUK-PEMULA.md](PANDUAN-UNTUK-PEMULA.md)** jika kamu belum terbiasa dengan istilah software.
+> **Baru pertama kali mampir?** Baca **[TUTORIAL.md](TUTORIAL.md)** untuk panduan lengkap, atau **[PANDUAN-UNTUK-PEMULA.md](PANDUAN-UNTUK-PEMULA.md)** jika kamu belum terbiasa dengan istilah software.
+
+---
+
+## Mulai dalam 1 Menit (Khusus Pemula — Tanpa Istilah Teknis)
+
+Tidak perlu membaca semua folder atau mengerti istilah coding. Cukup ikuti **3 langkah** ini:
+
+1. **Paling gampang:** Buka (double-click) file **[mulai.html](mulai.html)** di browser kamu untuk memilih jenis web dan langsung menyalin prompt otomatis — *atau* langsung copy-paste prompt di bawah.
+2. *(Opsional)* Punya screenshot website yang kamu suka? Taruh gambarnya di folder **[references/](references/README.md)** (atau langsung upload ke chat AI).
+3. **Paste prompt ke AI** (di Antigravity, Cursor, Claude Code, atau upload ZIP repo ini ke ChatGPT / Claude / Gemini Web) lalu jawab pertanyaan AI satu per satu seperti mengobrol biasa:
+
+```markdown
+Halo! Saya masih pemula dan ingin merencanakan website pakai framework Web Plan di repository ini.
+Jalankan semuanya secara Auto-Pilot: tanya saya 1 pertanyaan mudah per giliran (dengan pilihan A/B/C + opsi "Belum tahu"), buatkan dokumen proyek di `projects/`, jalankan validasi otomatis, sampai jadi file final `17-coding-handoff.md`. Jangan menulis kode aplikasi dan hindari istilah teknis.
+
+Ide awal saya: [ceritakan singkat, misal: website usaha laundry / toko kue / aplikasi catatan stok]
+```
+
+3. **Jawab pertanyaan AI satu per satu seperti mengobrol biasa.** Jika bingung, cukup jawab *"Belum tahu, pilihkan yang terbaik"*.
+
+*(Untuk mode lengkap atau lihat contoh prompt lain, buka [03-quick-start/00-PROMPT-AUTOPILOT-PEMULA.md](03-quick-start/00-PROMPT-AUTOPILOT-PEMULA.md)).*
 
 ---
 
@@ -49,6 +70,7 @@ Lihat detail matriks di [02-project-template/00-TIERS-DAN-PETA-DOKUMEN.md](02-pr
 ```text
 .
 ├── README.md                        # Ringkasan & pintu masuk repository
+├── mulai.html                       # Halaman interaktif 1-file untuk pemula (double-click di browser)
 ├── TUTORIAL.md                      # Tutorial lengkap end-to-end (IDE, ZIP, simulasi chat, transisi ke repo coding)
 ├── PANDUAN-UNTUK-PEMULA.md          # Panduan konsep & istilah untuk pengguna non-teknis
 ├── AGENTS.md                        # Instruksi otomatis untuk Antigravity, Codex, dll.
@@ -60,6 +82,8 @@ Lihat detail matriks di [02-project-template/00-TIERS-DAN-PETA-DOKUMEN.md](02-pr
 ├── 01-ai-operating-system/          # Aturan main AI Planning Agent & metode wawancara
 ├── 02-project-template/             # Master template 17 dokumen + progress tracker
 ├── 03-quick-start/                  # Kumpulan prompt siap pakai (00–05) + glosarium (06)
+├── references/                      # Tempat menaruh screenshot / gambar inspirasi desain
+├── scripts/                         # Script helper inisialisasi proyek baru (PS1 & Bash)
 ├── projects/                        # Tempat menyimpan proyek perencanaan aktif kamu
 └── examples/
     ├── kopi-senja/                  # Contoh proyek lengkap Tier Lite (8 dokumen aktif)
@@ -77,19 +101,23 @@ Lihat detail matriks di [02-project-template/00-TIERS-DAN-PETA-DOKUMEN.md](02-pr
 Cocok untuk **Antigravity, Cursor, Claude Code, Codex, Windsurf, atau GitHub Copilot**:
 1. Klik **Use this template** (atau `git clone` repository ini) dan buka foldernya di AI IDE kamu.
 2. *(Opsional, cukup sekali)* Isi preferensi global dibantu AI lewat [03-quick-start/01-PROMPT-SETUP-PREFERENSI-GLOBAL.md](03-quick-start/01-PROMPT-SETUP-PREFERENSI-GLOBAL.md) (atau centang manual di `00-global-context/`).
-3. Mulai proyek baru dengan copy-paste [03-quick-start/02-PROMPT-WAWANCARA-PROYEK.md](03-quick-start/02-PROMPT-WAWANCARA-PROYEK.md).
-4. Setelah dokumen wajib selesai, jalankan [03-quick-start/03-PROMPT-VALIDASI-DOKUMEN.md](03-quick-start/03-PROMPT-VALIDASI-DOKUMEN.md) untuk audit konsistensi.
-5. Kunci spesifikasi dengan [03-quick-start/04-PROMPT-HANDOFF-CODING.md](03-quick-start/04-PROMPT-HANDOFF-CODING.md) untuk membuat `17-coding-handoff.md`.
-6. Salin `projects/<nama-proyek>/` ke `docs/planning/` di repo coding baru kamu, lalu pakai prompt siap pakai di bagian akhir `17-coding-handoff.md`.
+3. *(Opsional)* Buat folder proyek baru lewat script `.\scripts\new-project.ps1 -Name nama-proyek -Tier Standard` (Windows) atau `./scripts/new-project.sh nama-proyek Standard` (macOS/Linux), atau biarkan AI menyalinnya otomatis saat wawancara.
+4. Mulai proyek baru dengan copy-paste [03-quick-start/02-PROMPT-WAWANCARA-PROYEK.md](03-quick-start/02-PROMPT-WAWANCARA-PROYEK.md).
+5. Setelah dokumen wajib selesai, jalankan [03-quick-start/03-PROMPT-VALIDASI-DOKUMEN.md](03-quick-start/03-PROMPT-VALIDASI-DOKUMEN.md) untuk audit konsistensi.
+6. Kunci spesifikasi dengan [03-quick-start/04-PROMPT-HANDOFF-CODING.md](03-quick-start/04-PROMPT-HANDOFF-CODING.md) untuk membuat `17-coding-handoff.md`.
+7. Salin `projects/<nama-proyek>/` ke `docs/planning/` di repo coding baru kamu, lalu pakai prompt siap pakai di bagian akhir `17-coding-handoff.md`.
 
 ### Opsi 2 — Pakai di ChatGPT / Claude / Gemini Web (Mode ZIP)
 1. Unduh repository ini sebagai **ZIP** (*Code → Download ZIP*).
 2. Upload ZIP ke chat AI dan copy-paste prompt dari [03-quick-start/00-PROMPT-MODE-CHAT-ZIP.md](03-quick-start/00-PROMPT-MODE-CHAT-ZIP.md).
 
-### Opsi 3 — Pasang Sebagai Agent Skill Global
+### Opsi 3 — Pasang Sebagai Agent Skill Global (Direkomendasikan untuk Pemakaian Berulang)
 Jika ingin memakai metode perencanaan **Web Plan** di workspace mana pun tanpa harus clone ulang repository:
-- Salin folder [.agents/skills/web-plan/](.agents/skills/web-plan/SKILL.md) ke direktori global skills agent kamu (misal `~/.gemini/config/skills/web-plan/`, `~/.claude/skills/web-plan/`, atau `~/.cursor/skills/web-plan/`).
-- Atau aktifkan otomatis di workspace ini karena Antigravity & agent yang mendukung standar `.agents/skills/` langsung mengenalinya.
+- Jalankan script installer satu perintah:
+  - Windows (PowerShell): `.\scripts\install-skill.ps1 -Target antigravity` *(opsi: `antigravity`, `claude`, `cursor`, `all`)*
+  - macOS / Linux: `./scripts/install-skill.sh antigravity`
+- Atau salin manual folder [.agents/skills/web-plan/](.agents/skills/web-plan/SKILL.md) ke direktori global skills agent kamu.
+- Untuk daftar **skill peningkat kualitas coding** yang sebaiknya disiapkan sebelum mulai ngoding, baca [03-quick-start/07-PERSIAPAN-SKILL-CODING.md](03-quick-start/07-PERSIAPAN-SKILL-CODING.md).
 
 ### Jika Ide Berubah di Tengah Jalan
 Gunakan [03-quick-start/05-PROMPT-REVISI-PERUBAHAN.md](03-quick-start/05-PROMPT-REVISI-PERUBAHAN.md) agar AI menganalisis dampak ke seluruh dokumen, mencatat di `16-change-log.md`, dan menyinkronkan ulang `17-coding-handoff.md`.
