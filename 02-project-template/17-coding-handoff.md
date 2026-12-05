@@ -16,6 +16,7 @@
 4. **Dilarang menambah fitur di luar daftar `MUST` (Bagian 3)** tanpa persetujuan pengguna.
 5. Patuhi seluruh **Anti-Patterns (Bagian 5)** dan **Aturan Keamanan (Bagian 6)**.
 6. Verifikasi setiap milestone terhadap **Acceptance Criteria (`14-acceptance-criteria.md`)** sebelum menyatakan selesai.
+7. Gunakan stable IDs dan `.web-plan/traceability.json` untuk meninjau dampak perubahan. Jangan auto-renumber atau mengubah dokumen perencanaan.
 
 ---
 
@@ -75,6 +76,7 @@
 ## 8. Daftar Keputusan Kunci & Asumsi Terbuka
 - **Keputusan Terkunci:** *(ringkasan dari `15-decision-log.md`)*
 - **Asumsi / Risiko yang Perlu Diwaspadai:** ...
+- **Traceability:** *(rujuk graph `.web-plan/traceability.json`; periksa impact sebelum mengubah requirement atau fitur)*
 
 ---
 

@@ -1,0 +1,62 @@
+[
+  {
+    "project": "examples/kopi-senja",
+    "tier": "Lite",
+    "expected_rules": [
+      "META-LEGACY",
+      "PRIV-LOCAL-TRACKED"
+    ],
+    "deferred_semantic_findings": [
+      {
+        "id": "KOPI-SENJA-STACK-OPTIONS",
+        "description": "Stack choices remain unresolved across the decision and handoff material.",
+        "evidence_files": [
+          "examples/kopi-senja/15-decision-log.md",
+          "examples/kopi-senja/17-coding-handoff.md"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "examples/kelaskita",
+    "tier": "Standard",
+    "expected_rules": [
+      "META-LEGACY",
+      "TIER-CONDITIONAL-UNVERIFIED",
+      "PRIV-LOCAL-TRACKED"
+    ],
+    "deferred_semantic_findings": [
+      {
+        "id": "KELASKITA-UPLOAD-VS-LINK",
+        "description": "Requirements mention uploads while the decision and handoff select link-only.",
+        "evidence_files": [
+          "examples/kelaskita/02-product-requirements.md",
+          "examples/kelaskita/15-decision-log.md",
+          "examples/kelaskita/17-coding-handoff.md"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "examples/belilokal",
+    "tier": "Full",
+    "expected_rules": [
+      "META-LEGACY",
+      "PRIV-LOCAL-TRACKED"
+    ],
+    "deferred_semantic_findings": [
+      {
+        "id": "BELILOKAL-ENTITY-LIFECYCLE-SIGNATURE",
+        "description": "Entity count, order lifecycle, and payment signature terminology have known cross-document inconsistencies.",
+        "evidence_files": [
+          "examples/belilokal/progress/PROGRESS.md",
+          "examples/belilokal/10-database-schema.md",
+          "examples/belilokal/04-user-flow.md",
+          "examples/belilokal/11-api-specification.md",
+          "examples/belilokal/12-security-specification.md",
+          "examples/belilokal/17-coding-handoff.md"
+        ]
+      }
+    ]
+  }
+]

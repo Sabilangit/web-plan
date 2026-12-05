@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://web-plan.local/schemas/web-plan-metadata.schema.json",
+  "title": "Web Plan project metadata",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "framework_version",
+    "tier",
+    "privacy"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "framework_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "tier": {
+      "enum": [
+        "Lite",
+        "Standard",
+        "Full"
+      ]
+    },
+    "privacy": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "local-only",
+            "private-git",
+            "public-git"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "approval": {
+      "type": "object",
+      "properties": {
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "extensions": {
+      "type": "object",
+      "properties": {
+        "web_plan": {
+          "type": "object",
+          "properties": {
+            "conditional_requirements": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/conditionalRequirement"
+              }
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "conditionalRequirement": {
+      "type": "object",
+      "required": [
+        "document",
+        "trigger",
+        "evidence",
+        "reason",
+        "owner_approved"
+      ],
+      "properties": {
+        "document": {
+          "const": "11-api-specification.md"
+        },
+        "trigger": {
+          "const": "external_api_or_integration"
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "owner_approved": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

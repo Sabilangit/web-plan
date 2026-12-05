@@ -1,0 +1,50 @@
+{
+  "fixture_schema_version": 1,
+  "recorded_on": "2026-12-05",
+  "framework_version": "0.1.0-dev.1",
+  "scope_note": "Checks repository CLI and instruction contracts; it does not prove that an external AI agent follows those instructions.",
+  "cli_commands": [
+    "init",
+    "validate",
+    "status",
+    "changes",
+    "review",
+    "lifecycle",
+    "handoff",
+    "verify-handoff",
+    "approve",
+    "acknowledge",
+    "approve-conditional",
+    "privacy",
+    "traceability",
+    "impact",
+    "migrate"
+  ],
+  "instruction_files": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".github/copilot-instructions.md",
+    ".cursor/rules/web-plan.mdc",
+    ".agents/skills/web-plan/SKILL.md"
+  ],
+  "required_instruction_contracts": [
+    "pemeriksaan readiness dan migrasi",
+    "scripts/web-plan.py validate",
+    "traceability",
+    "status",
+    "persetujuan eksplisit pengguna",
+    "--apply"
+  ],
+  "behavioral_test_files": [
+    "tests/test_web_plan_project.py",
+    "tests/test_web_plan_readiness.py",
+    "tests/test_web_plan_traceability.py",
+    "tests/test_web_plan_lifecycle.py",
+    "tests/test_web_plan_review.py",
+    "tests/test_web_plan_handoff.py",
+    "tests/test_web_plan_install.py",
+    "tests/test_web_plan_migration.py"
+  ],
+  "regression_fixture": "tests/fixtures/regression_examples.json",
+  "regression_scope": "Deterministic findings are asserted; semantic conflicts remain explicitly deferred."
+}

@@ -1,50 +1,51 @@
 <#
 .SYNOPSIS
-Memasang skill 'web-plan' ke direktori global AI Agent (Antigravity, Claude Code, atau Cursor).
+Preview or safely install the Web Plan skill for Antigravity, Claude Code, or Cursor.
 
 .EXAMPLE
-.\scripts\install-skill.ps1 -Target antigravity
-.\scripts\install-skill.ps1 -Target all
+.\scripts\install-skill.ps1 -Target claude
+.\scripts\install-skill.ps1 -Target claude -Apply
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $false, Position = 0)]
     [ValidateSet("antigravity", "claude", "cursor", "all")]
-    [string]$Target = "antigravity"
+    [string]$Target = "antigravity",
+
+    [Parameter(Mandatory = $false)]
+    [switch]$Apply,
+
+    [Parameter(Mandatory = $false)]
+    [string]$HomePath = $HOME
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$RepoRoot = Split-Path -Parent $PSScriptRoot
-$SourceSkill = Join-Path $RepoRoot ".agents\skills\web-plan"
-
-if (-not (Test-Path $SourceSkill)) {
-    Write-Error "Folder skill tidak ditemukan di: $SourceSkill"
-    exit 1
+$Installer = Join-Path $PSScriptRoot "web_plan_install.py"
+if (-not (Test-Path -LiteralPath $Installer -PathType Leaf)) {
+    Write-Error "Installer Python tidak ditemukan."
+    exit 2
 }
 
-$Targets = @()
-if ($Target -eq "antigravity" -or $Target -eq "all") {
-    $Targets += @{ Name = "Antigravity"; Path = (Join-Path $HOME ".gemini\config\skills\web-plan") }
+$Python = Get-Command python -ErrorAction SilentlyContinue
+if (-not $Python) {
+    Write-Error "Python tidak tersedia di PATH."
+    exit 2
 }
-if ($Target -eq "claude" -or $Target -eq "all") {
-    $Targets += @{ Name = "Claude Code"; Path = (Join-Path $HOME ".claude\skills\web-plan") }
-}
-if ($Target -eq "cursor" -or $Target -eq "all") {
-    $Targets += @{ Name = "Cursor"; Path = (Join-Path $HOME ".cursor\skills\web-plan") }
+
+$Targets = @("antigravity", "claude", "cursor")
+if ($Target -ne "all") {
+    $Targets = @($Target)
 }
 
 foreach ($Item in $Targets) {
-    $ParentDir = Split-Path -Parent $Item.Path
-    if (-not (Test-Path $ParentDir)) {
-        New-Item -ItemType Directory -Path $ParentDir -Force | Out-Null
+    $Arguments = @("-B", $Installer, $Item, "--home", $HomePath)
+    if ($Apply) {
+        $Arguments += "--apply"
     }
-    if (Test-Path $Item.Path) {
-        Remove-Item -Path $Item.Path -Recurse -Force
+    & $Python.Source @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
     }
-    Copy-Item -Path $SourceSkill -Destination $Item.Path -Recurse
-    Write-Host "Skill 'web-plan' terpasang untuk $($Item.Name) di: $($Item.Path)" -ForegroundColor Green
 }
-
-Write-Host "Selesai! Mulai sesi chat baru di AI IDE kamu agar skill langsung terbaca."

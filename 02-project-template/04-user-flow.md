@@ -53,6 +53,8 @@ flowchart LR
 ### 2. Daftar Alur Langkah-demi-Langkah
 Untuk setiap alur utama (`FLOW-01`, `FLOW-02`, dst.):
 - **ID & Nama Alur:** `FLOW-01 — ...`
+- **Fitur Terkait IDs:** `FEAT-01`
+- **Halaman Terkait IDs:** `PAGE-01`
 - **Aktor:** ...
 - **Prasyarat:** ...
 - **Langkah Sukses (Happy Path):**

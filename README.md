@@ -104,8 +104,25 @@ Cocok untuk **Antigravity, Cursor, Claude Code, Codex, Windsurf, atau GitHub Cop
 3. *(Opsional)* Buat folder proyek baru lewat script `.\scripts\new-project.ps1 -Name nama-proyek -Tier Standard` (Windows) atau `./scripts/new-project.sh nama-proyek Standard` (macOS/Linux), atau biarkan AI menyalinnya otomatis saat wawancara.
 4. Mulai proyek baru dengan copy-paste [03-quick-start/02-PROMPT-WAWANCARA-PROYEK.md](03-quick-start/02-PROMPT-WAWANCARA-PROYEK.md).
 5. Setelah dokumen wajib selesai, jalankan [03-quick-start/03-PROMPT-VALIDASI-DOKUMEN.md](03-quick-start/03-PROMPT-VALIDASI-DOKUMEN.md) untuk audit konsistensi.
+   Untuk review advisory yang menunjuk bukti, gunakan [03-quick-start/09-PROMPT-REVIEW-BERBUKTI.md](03-quick-start/09-PROMPT-REVIEW-BERBUKTI.md).
 6. Kunci spesifikasi dengan [03-quick-start/04-PROMPT-HANDOFF-CODING.md](03-quick-start/04-PROMPT-HANDOFF-CODING.md) untuk membuat `17-coding-handoff.md`.
-7. Salin `projects/<nama-proyek>/` ke `docs/planning/` di repo coding baru kamu, lalu pakai prompt siap pakai di bagian akhir `17-coding-handoff.md`.
+7. Setelah pengguna menyetujui dokumen dan approval proyek tercatat, buat paket folder handoff terverifikasi dengan perintah di bawah. Periksa paket tersebut sebelum menyerahkannya ke AI Coding Agent.
+
+### Paket Handoff Folder (Opsional)
+
+CLI menyediakan preflight dan salinan folder lokal. Perintah ini tidak mengedit proyek sumber, Git index, remote, atau aturan ignore. Handoff hanya dapat dibuat jika readiness `READY` dan approval masih `CURRENT`; pengguna harus mengonfirmasi operasi tersebut.
+
+```powershell
+python -B scripts/web-plan.py validate projects/nama-proyek
+python -B scripts/web-plan.py traceability projects/nama-proyek
+python -B scripts/web-plan.py status projects/nama-proyek
+python -B scripts/web-plan.py handoff projects/nama-proyek ..\nama-proyek-handoff
+python -B scripts/web-plan.py verify-handoff ..\nama-proyek-handoff --source projects/nama-proyek
+```
+
+Paket memuat dokumen tier yang disetujui, tracker progress, file `assets/`, traceability graph jika tersedia, README, dan manifest SHA-256. `.web-plan.json`, identitas approval, Git, cache, report, backup, dan `references/` tidak disalin. Pemeriksaan hash memastikan isi paket cocok dengan manifest; opsi `--source` juga memeriksa fingerprint dan readiness sumber saat ini. Pemeriksaan ini tidak membuktikan perilaku AI Coding Agent eksternal.
+
+Manifest SHA-256 bukan tanda tangan digital: ia mendeteksi perubahan yang tidak cocok dengan manifest, tetapi tidak membuktikan siapa yang membuat atau mengubah paket.
 
 ### Opsi 2 — Pakai di ChatGPT / Claude / Gemini Web (Mode ZIP)
 1. Unduh repository ini sebagai **ZIP** (*Code → Download ZIP*).

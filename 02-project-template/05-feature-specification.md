@@ -27,8 +27,11 @@ Untuk tiap fitur penting, ceritakan:
 
 ### `FEAT-01` — [Nama Fitur]
 - **Prioritas:** `MUST` | **Referensi Requirement:** `REQ-01`
+- **User Flow IDs:** `FLOW-01`
 - **Aktor / Role Diizinkan:** ...
-- **Halaman Terkait:** ... *(sesuai `07-page-specification.md`)*
+- **Halaman Terkait IDs:** `PAGE-01` *(sesuai `07-page-specification.md`)*
+- **Data IDs:** `DATA-01` *(sesuai `10-database-schema.md`)*
+- **API IDs:** `API-01` *(sesuai `11-api-specification.md`, jika relevan)*
 - **Ringkasan Tujuan:** ...
 
 #### Input & Aturan Validasi

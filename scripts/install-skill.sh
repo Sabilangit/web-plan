@@ -1,47 +1,64 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Memasang skill 'web-plan' ke direktori global AI Agent (antigravity, claude, cursor, atau all).
-# Contoh: ./scripts/install-skill.sh antigravity
-
-TARGET="${1:-antigravity}"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-SOURCE_SKILL="$REPO_ROOT/.agents/skills/web-plan"
-
-if [ ! -d "$SOURCE_SKILL" ]; then
-  echo "Error: Folder skill tidak ditemukan di $SOURCE_SKILL" >&2
-  exit 1
-fi
-
-install_to() {
-  local name="$1"
-  local dest="$2"
-  mkdir -p "$(dirname "$dest")"
-  rm -rf "$dest"
-  cp -R "$SOURCE_SKILL" "$dest"
-  echo "Skill 'web-plan' terpasang untuk $name di: $dest"
+usage() {
+  echo "Usage: $0 [antigravity|claude|cursor|all] [--apply] [--home PATH]" >&2
 }
 
-case "$TARGET" in
-  antigravity)
-    install_to "Antigravity" "$HOME/.gemini/config/skills/web-plan"
-    ;;
-  claude)
-    install_to "Claude Code" "$HOME/.claude/skills/web-plan"
-    ;;
-  cursor)
-    install_to "Cursor" "$HOME/.cursor/skills/web-plan"
-    ;;
-  all)
-    install_to "Antigravity" "$HOME/.gemini/config/skills/web-plan"
-    install_to "Claude Code" "$HOME/.claude/skills/web-plan"
-    install_to "Cursor" "$HOME/.cursor/skills/web-plan"
-    ;;
-  *)
-    echo "Pemakaian: $0 [antigravity|claude|cursor|all]" >&2
-    exit 1
-    ;;
-esac
+TARGET="antigravity"
+HOME_PATH="${HOME:?HOME must be set}"
+APPLY=0
+TARGET_SET=0
 
-echo "Selesai! Mulai sesi chat baru di AI IDE kamu agar skill langsung terbaca."
+while (($#)); do
+  case "$1" in
+    antigravity|claude|cursor|all)
+      if ((TARGET_SET)); then
+        usage
+        exit 2
+      fi
+      TARGET="$1"
+      TARGET_SET=1
+      shift
+      ;;
+    --apply)
+      APPLY=1
+      shift
+      ;;
+    --home)
+      if (($# < 2)); then
+        usage
+        exit 2
+      fi
+      HOME_PATH="$2"
+      shift 2
+      ;;
+    *)
+      usage
+      exit 2
+      ;;
+  esac
+done
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+INSTALLER="$SCRIPT_DIR/web_plan_install.py"
+PYTHON="${PYTHON:-python3}"
+
+if [[ ! -f "$INSTALLER" ]]; then
+  echo "Error: Python installer tidak ditemukan." >&2
+  exit 2
+fi
+
+if [[ "$TARGET" == "all" ]]; then
+  TARGETS=(antigravity claude cursor)
+else
+  TARGETS=("$TARGET")
+fi
+
+for item in "${TARGETS[@]}"; do
+  args=("$INSTALLER" "$item" --home "$HOME_PATH")
+  if ((APPLY)); then
+    args+=(--apply)
+  fi
+  "$PYTHON" -B "${args[@]}"
+done

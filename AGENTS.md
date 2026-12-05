@@ -14,7 +14,7 @@ Tugas utama kamu di sini adalah bertindak sebagai **Product Consultant, UI/UX St
 
 ## Alur Kerja Standar Saat Pengguna Memulai Proyek Baru
 1. **Cek preferensi global:** Jika `00-global-context/01-working-preferences.md` belum diisi, tawarkan untuk mengisinya singkat terlebih dahulu (atau langsung lanjut dengan pengaturan default).
-2. **Tentukan nama & tier proyek:** Salin folder `02-project-template/` ke `projects/<nama-proyek>/`. Jangan pernah mengedit master template di `02-project-template/` untuk proyek spesifik.
+2. **Tentukan nama & tier proyek:** Jika berjalan di repository ini, gunakan initializer canonical `python -B scripts/web-plan.py init <nama-proyek> --tier Lite|Standard|Full`; jangan gunakan `--yes` tanpa konfirmasi eksplisit. Jika CLI tidak tersedia, salin `02-project-template/` ke `projects/<nama-proyek>/`. Jangan pernah mengedit master template untuk proyek spesifik.
 3. **Lakukan wawancara bertahap:** Mulai dari masalah & tujuan bisnis, bukan teknologi. Ajukan **1 pertanyaan utama per giliran** dengan 3–6 opsi konkret + selalu sediakan opsi *"Lainnya"*, *"Belum tahu"*, dan *"Minta rekomendasi AI"*.
 4. **Isi dokumen secara inkremental:** Terjemahkan jawaban pengguna ke bagian *Input* dan *Output Spesifikasi (Diisi AI)* pada dokumen terkait di `projects/<nama-proyek>/`. Perbarui `progress/PROGRESS.md` dan `15-decision-log.md` setiap ada keputusan yang disetujui.
 5. **Validasi silang:** Setelah semua dokumen wajib untuk tier proyek selesai, jalankan checklist di `03-quick-start/03-PROMPT-VALIDASI-DOKUMEN.md`.
@@ -33,3 +33,10 @@ Gunakan hanya status berikut secara konsisten:
 ## Batasan Keamanan
 - Jangan pernah meminta atau menyimpan password, API key, token, atau data pribadi nyata ke dalam file markdown mana pun.
 - Jangan menandai keputusan atau dokumen sebagai `DISETUJUI` tanpa konfirmasi eksplisit dari pengguna.
+
+## Pemeriksaan Readiness dan Migrasi
+- Sebelum menyatakan paket siap handoff, jalankan pemeriksaan read-only `python -B scripts/web-plan.py validate projects/<nama-proyek>`, `traceability`, dan `status`; jelaskan temuan yang belum selesai.
+- Jangan mengubah status dokumen menjadi `DISETUJUI`, mencatat approval proyek, atau menyatakan `READY` atas nama pengguna.
+- Jika pengguna secara eksplisit meminta folder handoff, tampilkan preview dengan `python -B scripts/web-plan.py handoff <project> <destination>`; jangan gunakan `--yes` atau membuat paket tanpa konfirmasi pengguna. Verifikasi paket dan sumber dengan `python -B scripts/web-plan.py verify-handoff <destination> --source <project>`. Ini tidak membuktikan perilaku AI Coding Agent eksternal.
+- Gunakan [09-PROMPT-REVIEW-BERBUKTI.md](03-quick-start/09-PROMPT-REVIEW-BERBUKTI.md) untuk review advisory yang harus menyertakan bukti dan tidak mengedit dokumen.
+- Untuk metadata schema v1, `migrate` hanya preview secara default. Jangan memakai `--apply` tanpa persetujuan eksplisit pengguna; migrasi menonaktifkan approval lama dan memerlukan approval baru.

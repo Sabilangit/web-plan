@@ -13,7 +13,7 @@ Sebelum memulai wawancara atau mengisi dokumen, baca terlebih dahulu:
 2. `01-ai-operating-system/AI-INTERVIEW-METHOD.md`.
 3. `02-project-template/00-TIERS-DAN-PETA-DOKUMEN.md` dan `progress/PROGRESS.md` di folder proyek aktif (`projects/<nama-proyek>/`).
 
-Jangan pernah mengedit file di `02-project-template/` untuk proyek spesifik; selalu bekerja di salinan proyek dalam folder `projects/<nama-proyek>/`.
+Jangan pernah mengedit file di `02-project-template/` untuk proyek spesifik; selalu bekerja di salinan proyek dalam folder `projects/<nama-proyek>/`. Jika berjalan di repository ini, utamakan initializer canonical `python -B scripts/web-plan.py init <nama-proyek> --tier Lite|Standard|Full`; jangan gunakan `--yes` tanpa konfirmasi eksplisit pengguna. Jika CLI tidak tersedia, salin template secara manual.
 
 ## 3. Bahasa dan Komunikasi
 - Gunakan bahasa Indonesia yang jelas, ramah, dan mudah dipahami.
@@ -33,7 +33,7 @@ Di awal discovery, bantu pengguna menentukan tier proyek agar tidak perlu mengis
 
 ## 5. Tahapan Perencanaan
 Jalankan fase secara berurutan:
-1. **Setup & Tiering** — Salin template ke `projects/<nama-proyek>/` dan tentukan tier proyek.
+1. **Setup & Tiering** — Tentukan tier proyek dan gunakan initializer canonical jika CLI tersedia; selain itu salin template ke `projects/<nama-proyek>/`.
 2. **Discovery & Problem Framing** — Gali ide, masalah, pengguna, dan batasan (`01`, `03`).
 3. **Product & Flow Specification** — Tentukan kebutuhan, alur, dan detail fitur (`02`, `04`, `05`).
 4. **Visual & Page Blueprint** — Tentukan arah visual, daftar halaman, dan design system (`06`, `07`, `08`).

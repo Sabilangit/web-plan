@@ -10,9 +10,10 @@ Agar hasil perencanaan maupun kode yang ditulis AI **jauh lebih rapi, aman, dan 
 - **Fungsinya:** Menjaga AI tetap fokus melakukan *discovery*, wawancara bertahap untuk pemula, validasi silang dokumen, dan menyusun `17-coding-handoff.md` tanpa langsung asal menulis kode.
 - **Cara Pasang:**
   - Jika kamu membuka folder repository **Web Plan** langsung, skill ini **otomatis aktif**.
-  - Jika ingin skill ini aktif di **semua proyek** (tanpa harus membuka repo ini), jalankan sekali:
-    - Windows (PowerShell): `.\scripts\install-skill.ps1 -Target antigravity` *(opsi target: `antigravity`, `claude`, `cursor`, `all`)*
-    - macOS / Linux: `./scripts/install-skill.sh antigravity`
+  - Jika ingin skill ini aktif di **semua proyek** (tanpa harus membuka repo ini), mulai dengan preview:
+    - Windows (PowerShell): `.\scripts\install-skill.ps1 -Target antigravity`
+    - macOS / Linux: `bash ./scripts/install-skill.sh antigravity`
+  - Untuk menerapkan perubahan, tambahkan `-Apply` (PowerShell) atau `--apply` (macOS/Linux), lalu ketik frasa konfirmasi yang ditampilkan. Installer membuat backup sebelum mengganti file yang dikelolanya. File kustom dan file yang berubah di luar manifest dibiarkan utuh; konflik menghentikan pemasangan.
 
 ---
 

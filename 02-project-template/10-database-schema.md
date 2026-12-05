@@ -46,9 +46,9 @@ erDiagram
 ```
 
 ### 2. Daftar Tabel & Field
-Ulangi tabel ini untuk setiap entitas utama:
+Ulangi tabel ini untuk setiap entitas utama. Beri setiap entitas ID stabil; jangan mengganti ID lama saat nama tabel berubah.
 
-#### Tabel: `users`
+#### `DATA-01` — Tabel: `users`
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
 | `id` | `uuid` | `PK` | Identifier unik |

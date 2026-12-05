@@ -26,14 +26,14 @@ Jawaban: ...
 ## Bagian B — Output Spesifikasi (Diisi AI)
 
 ### 1. Daftar Endpoint Internal / Server Actions
-| Method & Path | Fungsi | Auth / Role | Request Singkat | Response Sukses | Error Umum |
-|---|---|---|---|---|---|
-| `POST /api/auth/login` | Login pengguna | Publik | `{ email, password }` | `200 { user }` | `401` kredensial salah |
+| API ID | Method & Path | Fungsi | Auth / Role | Request Singkat | Response Sukses | Error Umum |
+|---|---|---|---|---|---|---|
+| `API-01` | `POST /api/auth/login` | Login pengguna | Publik | `{ email, password }` | `200 { user }` | `401` kredensial salah |
 
 ### 2. Kontrak Integrasi Pihak Ketiga
-| Layanan | Tujuan | Cara Trigger | Fallback / Jika Gagal | Batas / Rate Limit |
-|---|---|---|---|---|
-| [Contoh: Resend] | Kirim email reset password | User klik "Lupa Password" | Tampilkan pesan coba lagi + log error | Free tier 100/hari |
+| API ID | Layanan | Tujuan | Cara Trigger | Fallback / Jika Gagal | Batas / Rate Limit |
+|---|---|---|---|---|---|
+| `API-02` | [Contoh: Resend] | Kirim email reset password | User klik "Lupa Password" | Tampilkan pesan coba lagi + log error | Free tier 100/hari |
 
 ### 3. Standar Format Error API
 ```json

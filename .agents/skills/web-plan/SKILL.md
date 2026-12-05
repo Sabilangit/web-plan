@@ -31,6 +31,13 @@ Jika workspace saat ini adalah repository **Web Plan**, baca lebih dulu:
 
 Jika skill ini dipasang secara global di luar repo Web Plan, buat folder perencanaan di `docs/planning/` (atau folder yang diminta pengguna) mengikuti peta 17 dokumen dan 3 tier di bawah.
 
+### Pemeriksaan Readiness dan Migrasi
+Saat bekerja di repository Web Plan, sebelum menyatakan paket siap handoff jalankan pemeriksaan read-only `python -B scripts/web-plan.py validate projects/<nama-proyek>`, `traceability`, dan `status`, lalu jelaskan temuan yang belum selesai. Jangan mengubah status dokumen, mencatat approval proyek, atau menyatakan `READY` atas nama pengguna. Migrasi metadata schema v1 hanya preview secara default; jangan memakai `migrate --apply` tanpa persetujuan eksplisit pengguna. Migrasi menonaktifkan approval lama dan memerlukan approval baru.
+
+Jika pengguna ingin folder handoff, `python -B scripts/web-plan.py handoff <project> <destination>` menampilkan preview dan memerlukan konfirmasi. Jangan memakai `--yes`, menyetujui proyek, atau membuat folder handoff atas nama pengguna tanpa izin eksplisit. Verifikasi paket dengan `python -B scripts/web-plan.py verify-handoff <destination> --source <project>`. Pemeriksaan source memastikan readiness dan fingerprint masih cocok; pemeriksaan ini tidak membuktikan perilaku AI Coding Agent eksternal.
+
+Untuk review advisory yang dapat ditindaklanjuti, gunakan [09-PROMPT-REVIEW-BERBUKTI.md](../../../03-quick-start/09-PROMPT-REVIEW-BERBUKTI.md). Jangan mengedit dokumen atau approval saat melakukan review.
+
 ## Prosedur 6 Langkah
 
 ### Langkah 1 — Tentukan Nama & Tier Proyek

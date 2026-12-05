@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://web-plan.local/schemas/web-plan-metadata-v2.schema.json",
+  "title": "Web Plan project metadata v2",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "framework_version",
+    "tier",
+    "privacy"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "framework_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "tier": {
+      "enum": [
+        "Lite",
+        "Standard",
+        "Full"
+      ]
+    },
+    "privacy": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "local-only",
+            "private-git",
+            "public-git"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "approval": {
+      "$ref": "#/$defs/approval"
+    },
+    "extensions": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "approval": {
+      "type": "object",
+      "required": [
+        "manifest_version",
+        "fingerprint",
+        "files",
+        "approved_at"
+      ],
+      "properties": {
+        "manifest_version": {
+          "const": 1
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/manifestEntry"
+          }
+        },
+        "approved_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "approved_by": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "acknowledged_findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/acknowledgedFinding"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "manifestEntry": {
+      "type": "object",
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\\\/]+(?:/[^\\\\/]+)*$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "acknowledgedFinding": {
+      "type": "object",
+      "required": [
+        "finding_id",
+        "acknowledged_at"
+      ],
+      "properties": {
+        "finding_id": {
+          "enum": [
+            "PRIV-LOCAL-TRACKED",
+            "PRIV-GIT-UNAVAILABLE",
+            "PRIV-MODE-UNKNOWN",
+            "PRIV-REMOTE-UNKNOWN"
+          ]
+        },
+        "acknowledged_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "acknowledged_by": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

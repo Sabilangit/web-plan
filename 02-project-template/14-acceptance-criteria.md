@@ -31,9 +31,9 @@
 > Setiap fitur `MUST` di `02-product-requirements.md` / `05-feature-specification.md` wajib memiliki minimal 1 skenario **Happy Path** dan 1 skenario **Error / Edge Case** menggunakan format `Given / When / Then`.
 
 ### 1. Skenario Uji Fungsional
-| ID Uji | Fitur | Skenario (`Given / When / Then`) | Hasil Diharapkan |
-|---|---|---|---|
-| `AC-01` | [Nama Fitur] | **Given** ... **When** ... **Then** ... | ... |
+| ID Uji | Requirement IDs | Feature IDs | Skenario (`Given / When / Then`) | Hasil Diharapkan |
+|---|---|---|---|---|
+| `AC-01` | `REQ-01` | `FEAT-01` | **Given** ... **When** ... **Then** ... | ... |
 
 ### 2. Checklist Kualitas Global (Sebelum Rilis)
 - [ ] **Responsive:** Tidak ada horizontal overflow di layar mobile (`360px`) maupun desktop (`1440px`).

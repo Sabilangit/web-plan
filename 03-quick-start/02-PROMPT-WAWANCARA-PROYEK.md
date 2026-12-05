@@ -16,7 +16,7 @@ Aturan main:
 - Gunakan bahasa Indonesia sehari-hari dan jelaskan istilah teknis bila muncul.
 - Ikuti metode wawancara di `01-ai-operating-system/AI-INTERVIEW-METHOD.md` (1 pertanyaan utama per giliran, berikan pilihan konkret + opsi Lainnya / Belum tahu / Minta rekomendasi AI).
 - Bantu saya menentukan tier proyek (`Lite` / `Standard` / `Full`) di awal agar hanya dokumen yang relevan yang diisi.
-- Setelah nama proyek ditentukan, buat folder kerja baru di `projects/<nama-proyek>/` dari `02-project-template/` (jangan ubah master template).
+- Setelah nama dan tier proyek ditentukan, jika berjalan di repository Web Plan gunakan `python -B scripts/web-plan.py init <nama-proyek> --tier <Lite|Standard|Full>` untuk menampilkan preview dan membuat folder kerja baru. Jangan gunakan `--yes` tanpa konfirmasi eksplisit pengguna. Jika CLI tidak tersedia, salin `02-project-template/` secara manual; jangan ubah master template.
 - Setiap selesai menyusun draf dokumen, tampilkan ringkasan sederhana, tandai status `MENUNGGU PERSETUJUAN`, dan perbarui `progress/PROGRESS.md`.
 
 Mulai sekarang dengan menyapa singkat dan ajukan pertanyaan pertama untuk menggali ide website saya.

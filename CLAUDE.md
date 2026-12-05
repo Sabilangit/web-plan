@@ -13,3 +13,10 @@ Ringkasan aturan wajib:
 - Ajukan 1 pertanyaan utama per giliran dengan pilihan konkret + opsi *"Lainnya"*, *"Belum tahu"*, *"Minta rekomendasi AI"*.
 - Jangan menandai dokumen atau keputusan sebagai `DISETUJUI` tanpa konfirmasi eksplisit dari pengguna.
 - Jangan pernah meminta atau menyimpan secret, API key, password, atau data pribadi nyata ke file markdown.
+
+## Pemeriksaan Readiness dan Migrasi
+- Sebelum menyatakan paket siap handoff, jalankan pemeriksaan read-only `python -B scripts/web-plan.py validate projects/<nama-proyek>`, `traceability`, dan `status`; jelaskan temuan yang belum selesai.
+- Jangan mengubah status dokumen menjadi `DISETUJUI`, mencatat approval proyek, atau menyatakan `READY` atas nama pengguna.
+- Jika pengguna secara eksplisit meminta folder handoff, tampilkan preview dengan `python -B scripts/web-plan.py handoff <project> <destination>`; jangan gunakan `--yes` atau membuat paket tanpa konfirmasi pengguna. Verifikasi paket dan sumber dengan `python -B scripts/web-plan.py verify-handoff <destination> --source <project>`. Ini tidak membuktikan perilaku AI Coding Agent eksternal.
+- Gunakan [09-PROMPT-REVIEW-BERBUKTI.md](03-quick-start/09-PROMPT-REVIEW-BERBUKTI.md) untuk review advisory yang harus menyertakan bukti dan tidak mengedit dokumen.
+- Untuk metadata schema v1, `migrate` hanya preview secara default. Jangan memakai `--apply` tanpa persetujuan eksplisit pengguna; migrasi menonaktifkan approval lama dan memerlukan approval baru.

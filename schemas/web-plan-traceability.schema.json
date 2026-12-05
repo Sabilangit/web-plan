@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://web-plan.local/schemas/web-plan-traceability.schema.json",
+  "title": "Web Plan traceability graph",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "edges"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "edge": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "relation",
+        "reason"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^(REQ|FEAT|FLOW|PAGE|DATA|API|AC)-[0-9]+$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^(REQ|FEAT|FLOW|PAGE|DATA|API|AC)-[0-9]+$"
+        },
+        "relation": {
+          "enum": [
+            "implemented_by",
+            "realized_in",
+            "navigates_to",
+            "appears_on",
+            "uses_data",
+            "exposed_by",
+            "verified_by"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

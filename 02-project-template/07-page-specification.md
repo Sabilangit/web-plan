@@ -55,10 +55,10 @@ Centang yang relevan; AI akan mencocokkan dengan daftar fitur agar tidak ada fit
 ## Bagian B — Output Spesifikasi (Diisi AI)
 
 ### 1. Sitemap & Matriks Route
-| Route | Nama Halaman | Akses / Role | Tujuan Utama | Fitur Terkait |
-|---|---|---|---|---|
-| `/` | Home / Landing | Publik | ... | ... |
-| `/login` | Login | Publik (guest) | ... | `FEAT-01` |
+| Page ID | Route | Nama Halaman | Akses / Role | Tujuan Utama | Fitur Terkait IDs |
+|---|---|---|---|---|---|
+| `PAGE-01` | `/` | Home / Landing | Publik | ... | ... |
+| `PAGE-02` | `/login` | Login | Publik (guest) | ... | `FEAT-01` |
 
 ### 2. Struktur Navigasi
 - **Desktop:** ...

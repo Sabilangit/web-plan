@@ -1,6 +1,6 @@
 # Prompt Penyusunan Paket Handoff untuk AI Coding Agent
 
-Gunakan prompt ini setelah validasi dokumen selesai tanpa blocker, untuk mengunci spesifikasi dan menyusun `17-coding-handoff.md`.
+Gunakan prompt ini setelah validasi dokumen selesai tanpa blocker, untuk mengunci spesifikasi dan menyusun `17-coding-handoff.md`. Jika memakai repository Web Plan, paket folder lokal terverifikasi juga dapat dibuat lewat CLI setelah approval pengguna.
 
 ---
 
@@ -23,4 +23,12 @@ Terakhir, tanyakan kepada saya:
 "Apakah Anda menyetujui paket perencanaan ini untuk dikunci menjadi status `DISETUJUI` dan siap diserahkan ke AI Coding Agent?"
 
 Jangan menulis kode aplikasi di repository ini.
+
+Jika pengguna menyetujui dan ingin paket folder, lakukan preflight read-only:
+`python -B scripts/web-plan.py validate projects/<nama-proyek>`,
+`python -B scripts/web-plan.py traceability projects/<nama-proyek>`, dan
+`python -B scripts/web-plan.py status projects/<nama-proyek>`.
+Jangan mencatat approval atau menjalankan `handoff` atas nama pengguna. Setelah approval proyek tercatat dan pengguna secara eksplisit meminta pembuatan folder, tampilkan preview `handoff`; buat paket hanya setelah konfirmasi yang diminta CLI. Setelah itu verifikasi dengan
+`python -B scripts/web-plan.py verify-handoff <folder-handoff> --source projects/<nama-proyek>`.
+Jelaskan bahwa keberhasilan pemeriksaan tidak membuktikan perilaku AI Coding Agent eksternal.
 ```
