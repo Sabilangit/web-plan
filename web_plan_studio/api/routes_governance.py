@@ -1,0 +1,287 @@
+"""Core validation, readiness, traceability, review, governance, approval, and handoff routes."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from ..core_adapter import CoreAdapterError
+from ..document_engine import DocumentPolicyError
+from ..models import (
+    AcknowledgeFindingRequest,
+    ConditionalApproveRequest,
+    DecisionReviewRequest,
+    HandoffCreateRequest,
+    HandoffPreviewRequest,
+    HandoffVerifyRequest,
+    ProjectApproveRequest,
+)
+from ..security import (
+    StudioSecurityError,
+    validate_handoff_folder_name,
+    validate_project_slug,
+)
+from .deps import StudioServices, require_human_auth
+
+router = APIRouter(prefix="/api/projects/{slug}", tags=["governance"])
+
+
+def _get_project(services: StudioServices, slug: str) -> tuple[dict[str, Any], Path]:
+    try:
+        validate_project_slug(slug)
+    except StudioSecurityError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    project = services.sessions.get_project_by_slug(slug)
+    if not project:
+        raise HTTPException(status_code=404, detail=f"Proyek '{slug}' tidak ditemukan.")
+    return project, Path(project["root_path"])
+
+
+@router.get("/validate")
+def validate(
+    slug: str,
+    stage: str = "handoff",
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    _, root = _get_project(services, slug)
+    if stage not in ("draft", "handoff"):
+        raise HTTPException(status_code=400, detail="Parameter stage harus 'draft' atau 'handoff'.")
+    return services.core.validate(root, stage=stage)
+
+
+@router.get("/readiness")
+def readiness(
+    slug: str,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    _, root = _get_project(services, slug)
+    try:
+        report = services.core.readiness(root)
+        approval = services.core.approval_status(root)
+        conditional = services.core.conditional_status(root)
+        return {**report, "approval_details": approval, "conditional": conditional}
+    except CoreAdapterError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@router.get("/traceability")
+def traceability(
+    slug: str,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    _, root = _get_project(services, slug)
+    return services.core.traceability(root)
+
+
+@router.get("/lifecycle")
+def lifecycle(
+    slug: str,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    _, root = _get_project(services, slug)
+    return services.core.lifecycle(root)
+
+
+@router.get("/review")
+def review_changes(
+    slug: str,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    project, root = _get_project(services, slug)
+    try:
+        change_review = services.core.review(root)
+    except CoreAdapterError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+    decisions = services.sessions.list_decisions(project["id"])
+    docs = services.docs.list_documents(slug)["documents"]
+    assumptions: list[dict[str, Any]] = []
+    for doc in docs:
+        if doc["exists"]:
+            full = services.docs.read_document(slug, doc["relative_path"])
+            for item in full["classifications"]["assumed"] + full["classifications"]["proposed"]:
+                assumptions.append({"relative_path": doc["relative_path"], **item})
+
+    return {
+        "change_review": change_review,
+        "decisions": decisions,
+        "assumptions": assumptions,
+        "conditional": services.core.conditional_status(root),
+        "approval_details": services.core.approval_status(root),
+    }
+
+
+@router.post("/decisions/{decision_id}/review")
+def review_decision(
+    slug: str,
+    decision_id: str,
+    body: DecisionReviewRequest,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    project, _ = _get_project(services, slug)
+    dec = services.sessions.get_decision(decision_id)
+    if not dec or dec["project_id"] != project["id"]:
+        raise HTTPException(status_code=404, detail="Keputusan tidak ditemukan.")
+
+    prev_state = dec["lifecycle_state"]
+    if body.action == "approve":
+        if prev_state == "APPROVED":
+            return {"decision": dec, "already_approved": True}
+        new_state = "APPROVED"
+        info_status = "confirmed"
+        approved_by = body.approved_by.strip() or "Pengguna"
+        evidence = f"Disetujui oleh {approved_by} melalui Review & Approval"
+    elif body.action == "reject":
+        new_state = "REJECTED"
+        info_status = "rejected"
+        approved_by = None
+        evidence = body.note.strip() or "Ditolak pengguna"
+    else:
+        # Request revision moves to UNDER_REVIEW if PROPOSED, or records note
+        new_state = "UNDER_REVIEW" if prev_state == "PROPOSED" else prev_state
+        info_status = "pending"
+        approved_by = None
+        evidence = body.note.strip() or "Pengguna meminta revisi"
+
+    updated = services.sessions.update_decision_review(
+        decision_id,
+        lifecycle_state=new_state,
+        info_status=info_status,
+        approved_by=approved_by,
+        approval_note=body.note.strip(),
+    )
+
+    # Sync valid transition to 15-decision-log.md only when state actually transitions cleanly
+    lifecycle_sync = None
+    if new_state != prev_state and prev_state in ("PROPOSED", "UNDER_REVIEW"):
+        try:
+            lifecycle_sync = services.docs.sync_decision_to_markdown(
+                slug,
+                decision_code=dec["decision_code"],
+                topic=dec["topic"],
+                proposal=dec["proposal"],
+                rationale=body.note.strip() or dec["rationale"],
+                affected_documents=dec["affected_documents"],
+                impact=dec["impact"],
+                from_state=prev_state,
+                to_state=new_state,
+                approval_evidence=evidence,
+                approved_by=approved_by,
+            )
+        except DocumentPolicyError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+
+    return {"decision": updated, "lifecycle_sync": lifecycle_sync}
+
+
+@router.post("/approve")
+def approve_project_fingerprint(
+    slug: str,
+    body: ProjectApproveRequest,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    _, root = _get_project(services, slug)
+    try:
+        result = services.core.approve_project(
+            root,
+            expected_fingerprint=body.expected_fingerprint,
+            approved_by=body.approved_by,
+        )
+        return result
+    except CoreAdapterError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@router.post("/acknowledge")
+def acknowledge_privacy_finding(
+    slug: str,
+    body: AcknowledgeFindingRequest,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    _, root = _get_project(services, slug)
+    try:
+        return services.core.acknowledge_privacy_finding(
+            root,
+            expected_fingerprint=body.expected_fingerprint,
+            finding_id=body.finding_id,
+            acknowledged_by=body.acknowledged_by,
+        )
+    except CoreAdapterError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@router.post("/approve-conditional")
+def approve_conditional(
+    slug: str,
+    body: ConditionalApproveRequest,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    _, root = _get_project(services, slug)
+    try:
+        return services.core.approve_conditional(
+            root,
+            decision_id=body.decision_id,
+            expected_fingerprint=body.expected_fingerprint,
+            approved_by=body.approved_by,
+        )
+    except CoreAdapterError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@router.post("/handoff/preview")
+def preview_handoff(
+    slug: str,
+    body: HandoffPreviewRequest,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    _, root = _get_project(services, slug)
+    try:
+        dest_name = validate_handoff_folder_name(body.destination_name)
+        destination = (services.core.handoff_root / dest_name).resolve()
+        return services.core.preview_handoff(root, destination)
+    except (StudioSecurityError, CoreAdapterError) as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@router.post("/handoff/create")
+def create_handoff(
+    slug: str,
+    body: HandoffCreateRequest,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    _, root = _get_project(services, slug)
+    try:
+        dest_name = validate_handoff_folder_name(body.destination_name)
+    except StudioSecurityError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+    expected_phrase = f"CREATE HANDOFF {dest_name}"
+    if not body.confirmed or body.confirmation_phrase.strip() != expected_phrase:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Konfirmasi pembuatan handoff harus persis '{expected_phrase}'.",
+        )
+    destination = (services.core.handoff_root / dest_name).resolve()
+    try:
+        return services.core.create_handoff_package(root, destination, confirmed=True)
+    except CoreAdapterError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@router.post("/handoff/verify")
+def verify_handoff(
+    slug: str,
+    body: HandoffVerifyRequest,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    _, root = _get_project(services, slug)
+    try:
+        dest_name = validate_handoff_folder_name(body.destination_name)
+        destination = (services.core.handoff_root / dest_name).resolve()
+        return services.core.verify_handoff(
+            destination, source_project=root if body.check_source else None
+        )
+    except (StudioSecurityError, CoreAdapterError) as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
