@@ -10,7 +10,22 @@ Dirancang ramah untuk **pemula maupun developer** agar AI tidak langsung asal co
 
 ---
 
-## Mulai dalam 1 Menit (Khusus Pemula — Tanpa Istilah Teknis)
+## Mulai dalam 1 Menit
+
+### Opsi A — Web Plan Studio (Antarmuka Browser Lokal — Paling Mudah untuk Pemula)
+Web Plan kini menyediakan **Web Plan Studio**, antarmuka web lokal (`localhost`) dengan wawancara interaktif, deteksi AI agent otomatis (`Connect Mode` via MCP maupun `Launch Mode`), pratinjau dokumen per tahap, persetujuan eksplisit, dan pembuatan paket handoff terverifikasi langsung dari browser.
+
+1. Siapkan Studio sekali saja:
+   - Windows (PowerShell): `.\scripts\setup-studio.ps1`
+   - macOS / Linux: `./scripts/setup-studio.sh`
+2. Jalankan Studio:
+   - Windows (PowerShell): `.\scripts\start-studio.ps1`
+   - Atau langsung: `.\.venv\Scripts\python.exe -B -m web_plan_studio start`
+3. Buka tautan `http://127.0.0.1:8765/?bootstrap=...` di browser, buat proyek baru, pilih AI agent, lalu jawab pertanyaan satu per satu.
+
+> Baca panduan lengkap Studio di **[docs/STUDIO-GUIDE.md](docs/STUDIO-GUIDE.md)**, integrasi agent di **[docs/AGENT-INTEGRATION.md](docs/AGENT-INTEGRATION.md)**, model keamanan di **[docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md)**, setup developer di **[docs/DEVELOPER-SETUP.md](docs/DEVELOPER-SETUP.md)**, serta solusi kendala di **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)**.
+
+### Opsi B — Langsung di AI IDE / Browser Statis (Tanpa Menjalankan Server)
 
 Tidak perlu membaca semua folder atau mengerti istilah coding. Cukup ikuti **3 langkah** ini:
 

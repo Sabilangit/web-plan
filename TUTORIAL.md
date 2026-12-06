@@ -218,3 +218,14 @@ A: Tidak perlu! Cukup simpan di folder terpisah dalam `projects/`, misalnya `pro
 
 **Q: Apakah saya boleh menaruh API key atau password database di `09-technical-architecture.md`?**
 A: **TIDAK BOLEH.** Tulis nama variabelnya saja (misal `DATABASE_URL`). Nilai rahasianya hanya boleh dimasukkan ke file `.env` lokal di repo coding kamu yang masuk `.gitignore`.
+
+---
+
+## 9. Mode Web Plan Studio (Antarmuka Browser Lokal)
+
+Jika kamu ingin pengalaman wawancara penuh melalui browser tanpa perlu menyalin prompt berulang kali:
+1. Jalankan setup sekali: `.\scripts\setup-studio.ps1` (Windows) atau `./scripts/setup-studio.sh` (macOS/Linux).
+2. Mulai Studio: `.\scripts\start-studio.ps1` (atau `.\.venv\Scripts\python.exe -B -m web_plan_studio start`).
+3. Buka tautan `http://127.0.0.1:8765/?bootstrap=...` di browser, buat proyek, pilih **Connect Existing Agent** atau **Launch Agent**, jawab pertanyaan di Ruang Wawancara, tinjau dokumen, lalu buat paket handoff terverifikasi.
+
+Panduan lengkap tersedia di [docs/STUDIO-GUIDE.md](docs/STUDIO-GUIDE.md) dan [docs/AGENT-INTEGRATION.md](docs/AGENT-INTEGRATION.md).

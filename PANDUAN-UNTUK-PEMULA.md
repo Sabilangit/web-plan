@@ -8,6 +8,8 @@ Dokumen ini bukan ujian dan kamu tidak harus mengisinya sendiri dari atas sampai
 
 AI akan membimbing lewat pertanyaan ringan satu per satu, lalu menerjemahkan jawabanmu menjadi dokumen requirement, alur, desain, arsitektur teknis, hingga paket siap serah (`17-coding-handoff.md`) untuk AI Coding Agent.
 
+> **Cara paling mudah:** Gunakan **Web Plan Studio** (`.\scripts\setup-studio.ps1` lalu `.\scripts\start-studio.ps1`) agar kamu cukup mengobrol dan menyetujui dokumen langsung melalui browser di `localhost` tanpa menyentuh file Markdown atau terminal berulang kali. Baca [docs/STUDIO-GUIDE.md](docs/STUDIO-GUIDE.md) untuk langkah lengkapnya.
+
 ---
 
 ## Tidak semua website harus isi 17 dokumen
