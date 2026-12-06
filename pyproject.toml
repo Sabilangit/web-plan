@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "web-plan-studio"
+version = "0.1.0"
+description = "Localhost AI-powered planning studio layered on top of Web Plan Core"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115.0,<1.0.0",
+  "uvicorn[standard]>=0.32.0,<1.0.0",
+  "pydantic>=2.6.0,<3.0.0",
+  "httpx>=0.27.0,<1.0.0",
+]
+
+[project.scripts]
+web-plan-studio = "web_plan_studio.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["web_plan_studio*"]
+
+[tool.setuptools.package-data]
+web_plan_studio = ["static/**/*", "static/*"]

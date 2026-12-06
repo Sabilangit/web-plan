@@ -17,6 +17,15 @@ Desktop.ini
 *.zip
 *.tar.gz
 
+# Web Plan Studio runtime, local builds & environments
+.venv/
+.web-plan-studio/
+handoffs/
+studio-ui/node_modules/
+__pycache__/
+*.pyc
+*.egg-info/
+
 # Opsional: hapus tanda pagar (#) di dua baris bawah jika ingin folder
 # proyek pribadi kamu di projects/ tidak ikut ter-push ke GitHub publik:
 # projects/*
