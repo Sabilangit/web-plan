@@ -186,7 +186,7 @@ export function CreateProjectPage({ onCreated, onCancel }: CreateProjectPageProp
   };
 
   return (
-    <div className="stack-lg">
+    <div className="focus-column stack-lg">
       <div className="page-header">
         <div className="page-header-copy">
           <span className="page-eyebrow">
@@ -195,84 +195,62 @@ export function CreateProjectPage({ onCreated, onCancel }: CreateProjectPageProp
           </span>
           <h1 className="page-title">Buat Proyek Perencanaan Baru</h1>
           <p className="page-subtitle">
-            Ceritakan ide Anda terlebih dahulu. Tidak perlu memikirkan istilah teknis — sistem akan
-            membantu memilihkan paket dokumen yang paling sederhana dan sesuai.
+            Cukup isi nama &amp; cerita ide dengan bahasa sehari-hari. Pengaturan teknis folder dan
+            privasi sudah disiapkan otomatis secara aman.
           </p>
         </div>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
 
-      <section className="panel stack-sm" data-testid="starter-presets-panel">
-        <div className="row-between">
-          <strong className="subsection-title">Bingung mulai nulis? Pilih contoh cepat (opsional)</strong>
-          <span className="text-xs">Bisa langsung diubah sesuka hati</span>
-        </div>
-        <div className="preset-grid">
-          {STARTER_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              className="choice-card"
-              style={{ padding: "10px 12px" }}
-              onClick={() => {
-                setDisplayName(preset.sampleName);
-                setSlug(slugifyName(preset.sampleName));
-                setSlugEdited(false);
-                setIdea(preset.sampleIdea);
-                setTier(preset.tier);
-                setPreview(null);
-              }}
-            >
-              <div className="stack-xs">
-                <strong style={{ fontSize: 13.5 }}>{preset.label}</strong>
-                <span className="badge badge-accent" style={{ alignSelf: "flex-start" }}>
-                  Paket {preset.tier}
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
       <form className="panel stack-lg" onSubmit={handlePreview}>
-        <div className="split-grid">
-          <div className="field-group">
-            <label htmlFor="project-name" className="field-label">
-              1. Apa nama website atau aplikasi yang ingin dibuat?
-            </label>
-            <input
-              id="project-name"
-              className="input"
-              type="text"
-              placeholder="Contoh: Toko Kue Harmoni"
-              value={displayName}
-              onChange={(e) => handleNameChange(e.target.value)}
-              required
-            />
+        <div className="stack-xs" data-testid="starter-presets-panel">
+          <span className="text-xs" style={{ fontWeight: 600 }}>
+            Inspirasi cepat (opsional — klik untuk mengisi contoh):
+          </span>
+          <div className="preset-chip-row">
+            {STARTER_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className="preset-chip"
+                onClick={() => {
+                  setDisplayName(preset.sampleName);
+                  setSlug(slugifyName(preset.sampleName));
+                  setSlugEdited(false);
+                  setIdea(preset.sampleIdea);
+                  setTier(preset.tier);
+                  setPreview(null);
+                }}
+              >
+                <span>{preset.label}</span>
+                <span className="text-xs" style={{ color: "var(--accent-primary)" }}>
+                  {preset.tier}
+                </span>
+              </button>
+            ))}
           </div>
+        </div>
 
-          <div className="field-group">
-            <label htmlFor="project-slug" className="field-label">
-              Nama folder proyek (huruf kecil, angka, tanda hubung)
-            </label>
-            <input
-              id="project-slug"
-              className="input mono-text"
-              type="text"
-              placeholder="contoh: toko-kue-harmoni"
-              value={slug}
-              onChange={(e) => {
-                setSlugEdited(true);
-                setSlug(e.target.value);
-                setPreview(null);
-              }}
-              required
-            />
+        <div className="field-group">
+          <label htmlFor="project-name" className="field-label">
+            1. Apa nama website atau aplikasi yang ingin dibuat?
+          </label>
+          <input
+            id="project-name"
+            className="input"
+            type="text"
+            placeholder="Contoh: Toko Kue Harmoni"
+            value={displayName}
+            onChange={(e) => handleNameChange(e.target.value)}
+            required
+          />
+          {slug && (
             <span className="field-help">
-              Proyek hanya dibuat di dalam folder kerja lokal yang diizinkan.
+              Folder otomatis: <code className="mono-text">projects/{slug}</code> • Privasi:{" "}
+              <strong>{privacyMode === "local-only" ? "Lokal saja" : privacyMode}</strong>
             </span>
-          </div>
+          )}
         </div>
 
         <div className="field-group">
@@ -346,24 +324,54 @@ export function CreateProjectPage({ onCreated, onCancel }: CreateProjectPageProp
           </div>
         </div>
 
-        <div className="field-group form-narrow">
-          <label htmlFor="privacy-select" className="field-label">
-            4. Pengaturan awal privasi folder proyek
-          </label>
-          <select
-            id="privacy-select"
-            className="select"
-            value={privacyMode}
-            onChange={(e) => {
-              setPrivacyMode(e.target.value as PrivacyMode);
-              setPreview(null);
-            }}
-          >
-            <option value="local-only">Simpan lokal di komputer saja (direkomendasikan)</option>
-            <option value="private-git">Repository Git pribadi</option>
-            <option value="public-git">Repository Git publik</option>
-          </select>
-        </div>
+        <details className="quiet-disclosure">
+          <summary>
+            <span>Pengaturan lanjutan: nama folder &amp; privasi</span>
+            <span className="text-xs">Default aman: lokal saja</span>
+          </summary>
+          <div className="quiet-disclosure-body split-grid">
+            <div className="field-group">
+              <label htmlFor="project-slug" className="field-label">
+                Nama folder proyek (huruf kecil, angka, tanda hubung)
+              </label>
+              <input
+                id="project-slug"
+                className="input mono-text"
+                type="text"
+                placeholder="contoh: toko-kue-harmoni"
+                value={slug}
+                onChange={(e) => {
+                  setSlugEdited(true);
+                  setSlug(e.target.value);
+                  setPreview(null);
+                }}
+                required
+              />
+              <span className="field-help">
+                Proyek hanya dibuat di dalam folder kerja lokal yang diizinkan.
+              </span>
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="privacy-select" className="field-label">
+                Pengaturan awal privasi folder proyek
+              </label>
+              <select
+                id="privacy-select"
+                className="select"
+                value={privacyMode}
+                onChange={(e) => {
+                  setPrivacyMode(e.target.value as PrivacyMode);
+                  setPreview(null);
+                }}
+              >
+                <option value="local-only">Simpan lokal di komputer saja (direkomendasikan)</option>
+                <option value="private-git">Repository Git pribadi</option>
+                <option value="public-git">Repository Git publik</option>
+              </select>
+            </div>
+          </div>
+        </details>
 
         <div className="row-between">
           <button type="button" className="btn btn-ghost" onClick={onCancel}>

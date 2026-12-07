@@ -115,30 +115,57 @@ export function DashboardPage({
       {success && <SuccessBanner message={success} onDismiss={() => setSuccess(null)} />}
 
       <section className="panel-hero stack-md">
-        <div className="row-between">
-          <div className="page-header-copy">
-            <span className="page-eyebrow">
-              <Sparkles size={14} aria-hidden="true" />
-              Rencanakan Dulu, Coding Nanti • v{version || "0.1.0"}
-            </span>
-            <h1 className="page-title">Selamat datang di Web Plan Studio</h1>
-            <p className="page-subtitle">
-              Ceritakan ide website atau aplikasi Anda dengan bahasa sehari-hari. AI akan mewawancarai
-              Anda satu pertanyaan per giliran, menyusun seluruh dokumen spesifikasi, dan menyiapkan
-              paket siap coding — tanpa Anda perlu menulis kode atau menyunting file teknis.
-            </p>
-          </div>
-          <div className="row-wrap">
-            {onOpenExamples && (
-              <button type="button" className="btn btn-soft" onClick={onOpenExamples}>
-                <BookOpen size={16} aria-hidden="true" />
-                Lihat Contoh Proyek
+        <div className="studio-hero-split">
+          <div className="stack-md">
+            <div className="page-header-copy">
+              <span className="page-eyebrow">
+                <Sparkles size={14} aria-hidden="true" />
+                Rencanakan Dulu, Coding Nanti • v{version || "0.1.0"}
+              </span>
+              <h1 className="page-title">Selamat datang di Web Plan Studio</h1>
+              <p className="page-subtitle">
+                Ceritakan ide website atau aplikasi Anda dengan bahasa sehari-hari. AI akan mewawancarai
+                Anda satu pertanyaan per giliran, menyusun seluruh dokumen spesifikasi, dan menyiapkan
+                paket siap coding — tanpa Anda perlu menulis kode atau menyunting file teknis.
+              </p>
+            </div>
+            <div className="row-wrap">
+              <button type="button" className="btn btn-primary btn-lg" onClick={onCreateNew}>
+                <PlusCircle size={18} aria-hidden="true" />
+                Buat Proyek Baru
               </button>
-            )}
-            <button type="button" className="btn btn-primary btn-lg" onClick={onCreateNew}>
-              <PlusCircle size={18} aria-hidden="true" />
-              Buat Proyek Baru
-            </button>
+              {onOpenExamples && (
+                <button type="button" className="btn btn-soft" onClick={onOpenExamples}>
+                  <BookOpen size={16} aria-hidden="true" />
+                  Lihat Contoh Proyek
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="studio-artifact-card" aria-label="Ringkasan status workspace lokal">
+            <div className="studio-artifact-head">
+              <span>studio-workspace</span>
+              <span className="badge badge-success">Lokal &amp; Privat</span>
+            </div>
+            <div className="studio-artifact-stats">
+              <div className="studio-artifact-stat">
+                <span className="studio-artifact-stat-label">Proyek Aktif</span>
+                <span className="studio-artifact-stat-value">
+                  {projects.filter((p) => p.status !== "archived").length}
+                </span>
+              </div>
+              <div className="studio-artifact-stat">
+                <span className="studio-artifact-stat-label">Agent Siap</span>
+                <span className="studio-artifact-stat-value">
+                  {agents.filter((a) => a.status === "available").length}/{agents.length || 0}
+                </span>
+              </div>
+            </div>
+            <div className="row-wrap text-xs">
+              <ShieldCheck size={14} color="var(--accent-primary)" aria-hidden="true" />
+              <span>Workspace: {workspaceRoot || "folder proyek lokal"}</span>
+            </div>
           </div>
         </div>
 
@@ -164,11 +191,6 @@ export function DashboardPage({
               <span className="journey-step-desc">Validasi konsistensi otomatis dan kunci paket handoff.</span>
             </div>
           </div>
-        </div>
-
-        <div className="row-wrap text-muted">
-          <ShieldCheck size={16} color="var(--accent-primary)" aria-hidden="true" />
-          <span>Berjalan aman di komputer lokal Anda • Workspace: {workspaceRoot || "folder proyek lokal"}</span>
         </div>
       </section>
 
@@ -278,6 +300,7 @@ export function DashboardPage({
                       <button
                         type="button"
                         className="btn btn-ghost btn-sm"
+                        aria-label={`Ubah nama proyek ${proj.display_name}`}
                         title="Ubah nama tampilan proyek"
                         onClick={() => {
                           setRenamingSlug(proj.slug);
@@ -290,6 +313,11 @@ export function DashboardPage({
                         type="button"
                         className="btn btn-ghost btn-sm"
                         disabled={busySlug === proj.slug}
+                        aria-label={
+                          isArchived
+                            ? `Pulihkan proyek ${proj.display_name} dari arsip`
+                            : `Arsipkan proyek ${proj.display_name}`
+                        }
                         title={isArchived ? "Pulihkan dari arsip" : "Arsipkan proyek"}
                         onClick={() => void handleToggleArchive(proj)}
                       >
@@ -316,26 +344,26 @@ export function DashboardPage({
         )}
       </section>
 
-      <section className="panel stack-md">
-        <div className="row-between">
-          <div className="stack-xs">
-            <h2 className="section-title">Ketersediaan AI Agent di Komputer Ini</h2>
-            <span className="text-muted">Hasil pemeriksaan nyata terhadap sistem lokal Anda</span>
-          </div>
-        </div>
-        <div className="split-grid">
-          {agents.map((agent) => (
-            <div key={agent.agent_id} className="panel-muted stack-xs">
-              <div className="row-between">
-                <strong className="subsection-title">{agent.display_name}</strong>
-                <StatusBadge status={agent.status} />
+      {agents.length > 0 && (
+        <details className="quiet-disclosure">
+          <summary>
+            <span>Detail Teknis AI Agent di Komputer Ini ({agents.length} terdeteksi)</span>
+            <span className="text-xs">Opsional</span>
+          </summary>
+          <div className="quiet-disclosure-body split-grid">
+            {agents.map((agent) => (
+              <div key={agent.agent_id} className="panel-muted stack-xs">
+                <div className="row-between">
+                  <strong className="subsection-title">{agent.display_name}</strong>
+                  <StatusBadge status={agent.status} />
+                </div>
+                <p className="text-secondary">{agent.notes}</p>
+                {agent.version && <span className="text-xs mono-text">Versi: {agent.version}</span>}
               </div>
-              <p className="text-secondary">{agent.notes}</p>
-              {agent.version && <span className="text-xs mono-text">Versi: {agent.version}</span>}
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </details>
+      )}
     </div>
   );
 }

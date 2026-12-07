@@ -238,27 +238,59 @@ export function ReviewApprovalPage({
       {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
       {success && <SuccessBanner message={success} onDismiss={() => setSuccess(null)} />}
 
-      <section className="metric-grid" aria-label="Ringkasan status tinjauan">
-        <div className="panel stack-xs">
-          <span className="text-muted">Keputusan Menunggu</span>
-          <strong className="metric-value">{pendingDecisionCount}</strong>
-          <span className="text-secondary">dari total {review.decisions.length} keputusan tercatat</span>
-        </div>
-        <div className="panel stack-xs">
-          <span className="text-muted">Tag [ASUMSI] Tersisa</span>
-          <strong className="metric-value">{review.assumptions.length}</strong>
-          <span className="text-secondary">bagian yang perlu dicek di dokumen</span>
-        </div>
-        <div className="panel stack-xs">
-          <span className="text-muted">Baseline Sidik Jari</span>
-          <div>
-            <StatusBadge
-              status={review.approval_details.approval_state === "CURRENT" ? "APPROVED" : "UNDER_REVIEW"}
-            />
+      <section className="review-stepper" aria-label="Urutan 3 langkah persetujuan">
+        <div
+          className={`review-step-card ${
+            unapprovedDocs.length + pendingDecisionCount === 0 ? "is-done" : "is-active"
+          }`}
+        >
+          <span className="journey-step-badge" aria-hidden="true">1</span>
+          <div className="stack-xs">
+            <strong className="journey-step-title">Dokumen &amp; Keputusan</strong>
+            <span className="journey-step-desc">
+              {unapprovedDocs.length + pendingDecisionCount === 0
+                ? "Semua sudah disetujui"
+                : `${unapprovedDocs.length} dokumen • ${pendingDecisionCount} keputusan menunggu`}
+            </span>
           </div>
-          <span className="text-secondary">
-            {review.approval_details.file_count} file dalam cakupan proyek
-          </span>
+        </div>
+        <div
+          className={`review-step-card ${
+            review.assumptions.length === 0
+              ? "is-done"
+              : unapprovedDocs.length + pendingDecisionCount === 0
+                ? "is-active"
+                : ""
+          }`}
+        >
+          <span className="journey-step-badge" aria-hidden="true">2</span>
+          <div className="stack-xs">
+            <strong className="journey-step-title">Cek Tag [ASUMSI]</strong>
+            <span className="journey-step-desc">
+              {review.assumptions.length === 0
+                ? "Bersih, tidak ada asumsi tersisa"
+                : `${review.assumptions.length} catatan perlu dicek`}
+            </span>
+          </div>
+        </div>
+        <div
+          className={`review-step-card ${
+            review.approval_details.approval_state === "CURRENT"
+              ? "is-done"
+              : unapprovedDocs.length + pendingDecisionCount === 0 && review.assumptions.length === 0
+                ? "is-active"
+                : ""
+          }`}
+        >
+          <span className="journey-step-badge" aria-hidden="true">3</span>
+          <div className="stack-xs">
+            <strong className="journey-step-title">Kunci Persetujuan</strong>
+            <span className="journey-step-desc">
+              {review.approval_details.approval_state === "CURRENT"
+                ? `Terkunci (${review.approval_details.file_count} file)`
+                : `${review.approval_details.file_count} file menunggu penguncian`}
+            </span>
+          </div>
         </div>
       </section>
 
@@ -518,129 +550,135 @@ export function ReviewApprovalPage({
         )}
       </section>
 
-      <section className="panel stack-md">
-        <h2 className="section-title">Konsekuensi &amp; Dampak Perubahan</h2>
-        <p className="text-secondary">
-          Status baseline approval: <strong>{review.approval_details.approval_state}</strong> —{" "}
-          {review.approval_details.message}
-        </p>
-        {review.change_review.impacts.length > 0 && (
-          <ul className="plain-list stack-sm">
-            {review.change_review.impacts.map((imp, i) => (
-              <li key={i} className="panel-muted row-wrap">
-                <FileWarning size={16} className="text-muted" aria-hidden="true" />
-                <span>
-                  <strong>
-                    [{imp.kind.toUpperCase()}] {imp.path}
-                  </strong>{" "}
-                  — berdampak ke: {imp.affected_documents.join(", ") || "tidak terpetakan"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <details className="quiet-disclosure">
+        <summary>
+          <span>Konsekuensi &amp; Dampak Perubahan ({review.change_review.impacts.length} dampak)</span>
+          <span className="text-xs">Status baseline: {review.approval_details.approval_state}</span>
+        </summary>
+        <div className="quiet-disclosure-body stack-md">
+          <p className="text-secondary" style={{ margin: 0 }}>
+            Status baseline approval: <strong>{review.approval_details.approval_state}</strong> —{" "}
+            {review.approval_details.message}
+          </p>
+          {review.change_review.impacts.length > 0 && (
+            <ul className="plain-list stack-sm">
+              {review.change_review.impacts.map((imp, i) => (
+                <li key={i} className="panel-muted row-wrap">
+                  <FileWarning size={16} className="text-muted" aria-hidden="true" />
+                  <span>
+                    <strong>
+                      [{imp.kind.toUpperCase()}] {imp.path}
+                    </strong>{" "}
+                    — berdampak ke: {imp.affected_documents.join(", ") || "tidak terpetakan"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </details>
 
-      <section className="panel stack-md" data-testid="change-request-panel">
-        <div className="stack-xs">
-          <h2 className="section-title">
-            Permintaan Perubahan / Change Request ({changeRequests.length})
-          </h2>
+      <details className="quiet-disclosure" data-testid="change-request-panel">
+        <summary>
+          <span>Permintaan Perubahan / Change Request ({changeRequests.length})</span>
+          <span className="text-xs">Gunakan bila ada revisi lingkup</span>
+        </summary>
+        <div className="quiet-disclosure-body stack-md">
           <span className="text-secondary">
             Catat perubahan lingkup di tengah jalan ke <code className="mono-text">16-change-log.md</code>{" "}
             dengan alur status terverifikasi (PROPOSED → UNDER_REVIEW → APPROVED → APPLIED → CLOSED).
           </span>
-        </div>
 
-        <form className="panel-muted stack-sm" onSubmit={handleCreateChangeRequest}>
-          <strong className="subsection-title">Ajukan Change Request Baru</strong>
-          <div className="split-grid">
+          <form className="panel-muted stack-sm" onSubmit={handleCreateChangeRequest}>
+            <strong className="subsection-title">Ajukan Change Request Baru</strong>
+            <div className="split-grid">
+              <div className="field-group">
+                <label htmlFor="cr-summary" className="field-label">Ringkasan perubahan</label>
+                <input
+                  id="cr-summary"
+                  className="input"
+                  placeholder="Contoh: Tambah fitur filter kategori produk"
+                  value={crSummary}
+                  onChange={(e) => setCrSummary(e.target.value)}
+                />
+              </div>
+              <div className="field-group">
+                <label htmlFor="cr-source" className="field-label">Dokumen sumber utama</label>
+                <input
+                  id="cr-source"
+                  className="input mono-text"
+                  value={crSourceFile}
+                  onChange={(e) => setCrSourceFile(e.target.value)}
+                />
+              </div>
+            </div>
             <div className="field-group">
-              <label htmlFor="cr-summary" className="field-label">Ringkasan perubahan</label>
+              <label htmlFor="cr-reason" className="field-label">Alasan / bukti perubahan</label>
               <input
-                id="cr-summary"
+                id="cr-reason"
                 className="input"
-                placeholder="Contoh: Tambah fitur filter kategori produk"
-                value={crSummary}
-                onChange={(e) => setCrSummary(e.target.value)}
+                placeholder="Contoh: Pelanggan membutuhkan filter cepat saat katalog > 20 produk"
+                value={crReason}
+                onChange={(e) => setCrReason(e.target.value)}
               />
             </div>
-            <div className="field-group">
-              <label htmlFor="cr-source" className="field-label">Dokumen sumber utama</label>
-              <input
-                id="cr-source"
-                className="input mono-text"
-                value={crSourceFile}
-                onChange={(e) => setCrSourceFile(e.target.value)}
-              />
+            <div>
+              <button
+                type="submit"
+                className="btn btn-primary btn-sm"
+                disabled={working || !crSummary.trim() || !crReason.trim()}
+              >
+                Catat Change Request
+              </button>
             </div>
-          </div>
-          <div className="field-group">
-            <label htmlFor="cr-reason" className="field-label">Alasan / bukti perubahan</label>
-            <input
-              id="cr-reason"
-              className="input"
-              placeholder="Contoh: Pelanggan membutuhkan filter cepat saat katalog > 20 produk"
-              value={crReason}
-              onChange={(e) => setCrReason(e.target.value)}
-            />
-          </div>
-          <div>
-            <button
-              type="submit"
-              className="btn btn-primary btn-sm"
-              disabled={working || !crSummary.trim() || !crReason.trim()}
-            >
-              Catat Change Request
-            </button>
-          </div>
-        </form>
+          </form>
 
-        {changeRequests.length > 0 && (
-          <div className="stack-sm">
-            {changeRequests.map((cr) => (
-              <article key={cr.change_id} className="panel-muted stack-sm">
-                <div className="row-between">
-                  <div className="row-wrap">
-                    <span className="badge badge-accent mono-text">{cr.change_id}</span>
-                    <strong className="subsection-title">{cr.summary}</strong>
-                  </div>
-                  <StatusBadge status={cr.current_state} />
-                </div>
-                {cr.source_files.length > 0 && (
-                  <span className="text-xs mono-text">Sumber: {cr.source_files.join(", ")}</span>
-                )}
-                {cr.allowed_transitions.length > 0 && (
-                  <div className="stack-xs">
-                    <input
-                      aria-label={`Catatan transisi untuk ${cr.change_id}`}
-                      className="input"
-                      placeholder="Catatan bukti / verifikasi transisi (opsional)..."
-                      value={crTransitionNote[cr.change_id] || ""}
-                      onChange={(e) =>
-                        setCrTransitionNote((prev) => ({ ...prev, [cr.change_id]: e.target.value }))
-                      }
-                    />
+          {changeRequests.length > 0 && (
+            <div className="stack-sm">
+              {changeRequests.map((cr) => (
+                <article key={cr.change_id} className="panel-muted stack-sm">
+                  <div className="row-between">
                     <div className="row-wrap">
-                      {cr.allowed_transitions.map((nextState) => (
-                        <button
-                          key={nextState}
-                          type="button"
-                          className={`btn btn-sm ${nextState === "APPROVED" || nextState === "APPLIED" ? "btn-primary" : ""}`}
-                          disabled={working}
-                          onClick={() => void handleTransitionChangeRequest(cr.change_id, nextState)}
-                        >
-                          → {nextState}
-                        </button>
-                      ))}
+                      <span className="badge badge-accent mono-text">{cr.change_id}</span>
+                      <strong className="subsection-title">{cr.summary}</strong>
                     </div>
+                    <StatusBadge status={cr.current_state} />
                   </div>
-                )}
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+                  {cr.source_files.length > 0 && (
+                    <span className="text-xs mono-text">Sumber: {cr.source_files.join(", ")}</span>
+                  )}
+                  {cr.allowed_transitions.length > 0 && (
+                    <div className="stack-xs">
+                      <input
+                        aria-label={`Catatan transisi untuk ${cr.change_id}`}
+                        className="input"
+                        placeholder="Catatan bukti / verifikasi transisi (opsional)..."
+                        value={crTransitionNote[cr.change_id] || ""}
+                        onChange={(e) =>
+                          setCrTransitionNote((prev) => ({ ...prev, [cr.change_id]: e.target.value }))
+                        }
+                      />
+                      <div className="row-wrap">
+                        {cr.allowed_transitions.map((nextState) => (
+                          <button
+                            key={nextState}
+                            type="button"
+                            className={`btn btn-sm ${nextState === "APPROVED" || nextState === "APPLIED" ? "btn-primary" : ""}`}
+                            disabled={working}
+                            onClick={() => void handleTransitionChangeRequest(cr.change_id, nextState)}
+                          >
+                            → {nextState}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </details>
 
       <section className="panel-hero stack-md" data-testid="project-fingerprint-approval">
         <div className="row-between">

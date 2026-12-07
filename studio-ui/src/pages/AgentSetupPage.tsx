@@ -411,6 +411,27 @@ export function AgentSetupPage({
       {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
       {success && <SuccessBanner message={success} onDismiss={() => setSuccess(null)} />}
 
+      {!isLiveConnected && (
+        <div className="panel-muted row-between" style={{ borderColor: "var(--accent-border)" }}>
+          <div className="stack-xs">
+            <strong className="subsection-title">Ingin langsung mulai tanpa atur MCP?</strong>
+            <span className="text-secondary">
+              Pakai Mode Mandiri untuk menjawab wawancara terpandu langsung di browser — bisa dilanjutkan dengan AI kapan saja.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={actionLoading}
+            onClick={() => void handleStartManual()}
+          >
+            <ClipboardList size={14} aria-hidden="true" />
+            Langsung Mode Mandiri
+            <ArrowRight size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {isLiveConnected && (
         <div className="alert alert-success" role="status" data-testid="live-agent-connected">
           <div className="alert-body">
@@ -679,106 +700,114 @@ export function AgentSetupPage({
             </div>
           )}
 
-          <div className="panel-muted stack-sm" data-testid="mcp-auto-write-panel">
-            <div className="row-between">
-              <div className="row-wrap">
+          <details className="quiet-disclosure" data-testid="mcp-auto-write-panel">
+            <summary>
+              <span className="row-wrap">
                 <FileCode2 size={15} color="var(--accent-primary)" aria-hidden="true" />
-                <strong className="subsection-title">Pasang Otomatis &amp; Diagnostik Bridge MCP</strong>
-              </div>
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={actionLoading}
-                onClick={() => void handleTestBridge()}
-              >
-                <Wifi size={14} aria-hidden="true" /> Tes Koneksi Bridge
-              </button>
-            </div>
-            <div className="row-wrap">
-              <select
-                aria-label="Target file konfigurasi MCP"
-                className="select"
-                style={{ maxWidth: 260 }}
-                value={mcpTarget}
-                onChange={(e) => {
-                  setMcpTarget(e.target.value as "mcp_json" | "cursor_mcp");
-                  setMcpWritePreview(null);
-                }}
-              >
-                <option value="mcp_json">.mcp.json (Claude Code / Umum)</option>
-                <option value="cursor_mcp">.cursor/mcp.json (Cursor IDE)</option>
-              </select>
-              <button
-                type="button"
-                className="btn btn-soft btn-sm"
-                disabled={actionLoading}
-                onClick={() => void handlePreviewWriteMcp()}
-              >
-                Pratinjau Tulis File MCP
-              </button>
-            </div>
-
-            {mcpWritePreview && (
-              <div className="stack-xs">
-                <span className="text-xs">
-                  Akan menggabungkan <code>web-plan-studio</code> ke{" "}
-                  <code className="mono-text">{mcpWritePreview.target}</code> tanpa menghapus server
-                  MCP lain milik Anda:
+                <span>Pengaturan Lanjutan: Pasang File MCP, Diagnostik &amp; Log ({mcpLogs.length})</span>
+              </span>
+              <span className="text-xs">Developer</span>
+            </summary>
+            <div className="quiet-disclosure-body stack-sm">
+              <div className="row-between">
+                <span className="text-secondary">
+                  Gabungkan konfigurasi <code className="mono-text">web-plan-studio</code> secara otomatis atau uji koneksi bridge.
                 </span>
-                <pre className="code-block">{mcpWritePreview.preview_json}</pre>
-                <div className="row-wrap">
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    disabled={actionLoading}
-                    onClick={() => void handleConfirmWriteMcp()}
-                  >
-                    Konfirmasi &amp; Tulis ke {mcpWritePreview.target}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => setMcpWritePreview(null)}
-                  >
-                    Batal
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={actionLoading}
+                  onClick={() => void handleTestBridge()}
+                >
+                  <Wifi size={14} aria-hidden="true" /> Tes Koneksi Bridge
+                </button>
               </div>
-            )}
+              <div className="row-wrap">
+                <select
+                  aria-label="Target file konfigurasi MCP"
+                  className="select"
+                  style={{ maxWidth: 260 }}
+                  value={mcpTarget}
+                  onChange={(e) => {
+                    setMcpTarget(e.target.value as "mcp_json" | "cursor_mcp");
+                    setMcpWritePreview(null);
+                  }}
+                >
+                  <option value="mcp_json">.mcp.json (Claude Code / Umum)</option>
+                  <option value="cursor_mcp">.cursor/mcp.json (Cursor IDE)</option>
+                </select>
+                <button
+                  type="button"
+                  className="btn btn-soft btn-sm"
+                  disabled={actionLoading}
+                  onClick={() => void handlePreviewWriteMcp()}
+                >
+                  Pratinjau Tulis File MCP
+                </button>
+              </div>
 
-            {bridgeDiag && (
-              <div className={`alert ${bridgeDiag.ok ? "alert-success" : "alert-warning"}`}>
+              {mcpWritePreview && (
                 <div className="stack-xs">
-                  <strong>{bridgeDiag.message}</strong>
-                  <span className="text-xs mono-text">
-                    Endpoint: {bridgeDiag.endpoint} • Tools: {bridgeDiag.tool_count} • Status:{" "}
-                    {bridgeDiag.connection_status}
+                  <span className="text-xs">
+                    Akan menggabungkan <code>web-plan-studio</code> ke{" "}
+                    <code className="mono-text">{mcpWritePreview.target}</code> tanpa menghapus server
+                    MCP lain milik Anda:
                   </span>
+                  <pre className="code-block">{mcpWritePreview.preview_json}</pre>
+                  <div className="row-wrap">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={actionLoading}
+                      onClick={() => void handleConfirmWriteMcp()}
+                    >
+                      Konfirmasi &amp; Tulis ke {mcpWritePreview.target}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setMcpWritePreview(null)}
+                    >
+                      Batal
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {mcpLogs.length > 0 && (
-              <div className="stack-xs" data-testid="mcp-live-logs">
-                <div className="row-wrap">
-                  <Activity size={14} color="var(--accent-primary)" aria-hidden="true" />
-                  <strong className="text-xs">Log Panggilan Tool MCP Live ({mcpLogs.length})</strong>
+              {bridgeDiag && (
+                <div className={`alert ${bridgeDiag.ok ? "alert-success" : "alert-warning"}`}>
+                  <div className="stack-xs">
+                    <strong>{bridgeDiag.message}</strong>
+                    <span className="text-xs mono-text">
+                      Endpoint: {bridgeDiag.endpoint} • Tools: {bridgeDiag.tool_count} • Status:{" "}
+                      {bridgeDiag.connection_status}
+                    </span>
+                  </div>
                 </div>
-                <div className="stack-xs">
-                  {mcpLogs.slice(0, 8).map((log) => (
-                    <div key={log.id} className="row-between text-xs mono-text">
-                      <span>
-                        {log.ok ? "✓" : "✕"} {log.tool} ({log.transport})
-                      </span>
-                      <span>
-                        {log.duration_ms}ms • {log.created_at}
-                      </span>
-                    </div>
-                  ))}
+              )}
+
+              {mcpLogs.length > 0 && (
+                <div className="stack-xs" data-testid="mcp-live-logs">
+                  <div className="row-wrap">
+                    <Activity size={14} color="var(--accent-primary)" aria-hidden="true" />
+                    <strong className="text-xs">Log Panggilan Tool MCP Live ({mcpLogs.length})</strong>
+                  </div>
+                  <div className="stack-xs">
+                    {mcpLogs.slice(0, 8).map((log) => (
+                      <div key={log.id} className="row-between text-xs mono-text">
+                        <span>
+                          {log.ok ? "OK" : "ERR"} {log.tool} ({log.transport})
+                        </span>
+                        <span>
+                          {log.duration_ms}ms • {log.created_at}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          </details>
         </section>
       )}
 
@@ -881,90 +910,93 @@ export function AgentSetupPage({
             </div>
           </div>
 
-          <div className="panel stack-md" data-testid="web-bridge-panel">
-            <div className="row-between">
-              <div className="stack-xs">
-                <h2 className="section-title">Bridge Copy-Paste untuk ChatGPT / Claude / Gemini Web</h2>
-                <p className="text-secondary">
-                  Punya AI versi Web saja? Salin prompt di bawah ke chat AI web, lalu tempel balasannya
-                  di sini — Studio akan otomatis memecah dan menyimpan draf ke file dokumen proyek.
+          <details className="quiet-disclosure" data-testid="web-bridge-panel">
+            <summary>
+              <span>Alternatif: Bridge Copy-Paste untuk ChatGPT / Claude / Gemini Web</span>
+              <span className="text-xs">Opsional</span>
+            </summary>
+            <div className="quiet-disclosure-body stack-md">
+              <div className="row-between">
+                <p className="text-secondary" style={{ margin: 0 }}>
+                  Punya AI versi Web saja? Salin prompt ke chat AI web, lalu tempel balasannya di sini
+                  agar otomatis tersimpan ke dokumen proyek.
                 </p>
+                <button
+                  type="button"
+                  className="btn btn-soft btn-sm"
+                  disabled={actionLoading}
+                  onClick={() => void handleLoadWebBridgePrompt()}
+                >
+                  Buat Prompt Konteks Web AI
+                </button>
               </div>
-              <button
-                type="button"
-                className="btn btn-soft btn-sm"
-                disabled={actionLoading}
-                onClick={() => void handleLoadWebBridgePrompt()}
-              >
-                Buat Prompt Konteks Web AI
-              </button>
-            </div>
 
-            {webBridgePromptText && (
-              <div className="stack-xs">
-                <div className="row-between">
-                  <span className="field-label">1. Salin &amp; kirim prompt ini ke AI Web Anda</span>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => copyText("web-bridge", webBridgePromptText, "Prompt Web Bridge")}
-                  >
-                    {copiedKey === "web-bridge" ? <Check size={14} /> : <Copy size={14} />}
-                    {copiedKey === "web-bridge" ? "Tersalin" : "Salin Prompt"}
-                  </button>
-                </div>
-                <pre className="code-block">{webBridgePromptText}</pre>
-              </div>
-            )}
-
-            <div className="field-group">
-              <label htmlFor="web-bridge-reply" className="field-label">
-                2. Tempel balasan AI Web di sini (berisi blok <code>&lt;&lt;&lt;DOC:nama-file.md&gt;&gt;&gt;</code>)
-              </label>
-              <textarea
-                id="web-bridge-reply"
-                className="textarea textarea-code"
-                style={{ minHeight: 160 }}
-                placeholder="Tempel seluruh balasan dari ChatGPT / Claude / Gemini Web..."
-                value={webBridgeReply}
-                onChange={(e) => setWebBridgeReply(e.target.value)}
-              />
-            </div>
-
-            <div className="row-wrap">
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={actionLoading || !webBridgeReply.trim()}
-                onClick={() => void handleWebBridgeImport(false)}
-              >
-                Periksa Blok Dokumen
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                disabled={actionLoading || !webBridgeReply.trim()}
-                onClick={() => void handleWebBridgeImport(true)}
-              >
-                <Upload size={14} aria-hidden="true" /> Impor ke Draf Proyek
-              </button>
-            </div>
-
-            {webBridgeResult && (
-              <div className="panel-muted stack-xs">
-                <strong>
-                  Terdeteksi {webBridgeResult.detected_count} blok dokumen (
-                  {webBridgeResult.applied ? `${webBridgeResult.saved_count} tersimpan` : "pratinjau"})
-                </strong>
-                {webBridgeResult.items.map((it, idx) => (
-                  <div key={idx} className="row-between text-xs mono-text">
-                    <span>{it.relative_path} ({it.char_count} karakter)</span>
-                    <span>{it.error ? `Error: ${it.error}` : it.status}</span>
+              {webBridgePromptText && (
+                <div className="stack-xs">
+                  <div className="row-between">
+                    <span className="field-label">1. Salin &amp; kirim prompt ini ke AI Web Anda</span>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => copyText("web-bridge", webBridgePromptText, "Prompt Web Bridge")}
+                    >
+                      {copiedKey === "web-bridge" ? <Check size={14} /> : <Copy size={14} />}
+                      {copiedKey === "web-bridge" ? "Tersalin" : "Salin Prompt"}
+                    </button>
                   </div>
-                ))}
+                  <pre className="code-block">{webBridgePromptText}</pre>
+                </div>
+              )}
+
+              <div className="field-group">
+                <label htmlFor="web-bridge-reply" className="field-label">
+                  2. Tempel balasan AI Web di sini (berisi blok <code>&lt;&lt;&lt;DOC:nama-file.md&gt;&gt;&gt;</code>)
+                </label>
+                <textarea
+                  id="web-bridge-reply"
+                  className="textarea textarea-code"
+                  style={{ minHeight: 160 }}
+                  placeholder="Tempel seluruh balasan dari ChatGPT / Claude / Gemini Web..."
+                  value={webBridgeReply}
+                  onChange={(e) => setWebBridgeReply(e.target.value)}
+                />
               </div>
-            )}
-          </div>
+
+              <div className="row-wrap">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={actionLoading || !webBridgeReply.trim()}
+                  onClick={() => void handleWebBridgeImport(false)}
+                >
+                  Periksa Blok Dokumen
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={actionLoading || !webBridgeReply.trim()}
+                  onClick={() => void handleWebBridgeImport(true)}
+                >
+                  <Upload size={14} aria-hidden="true" /> Impor ke Draf Proyek
+                </button>
+              </div>
+
+              {webBridgeResult && (
+                <div className="panel-muted stack-xs">
+                  <strong>
+                    Terdeteksi {webBridgeResult.detected_count} blok dokumen (
+                    {webBridgeResult.applied ? `${webBridgeResult.saved_count} tersimpan` : "pratinjau"})
+                  </strong>
+                  {webBridgeResult.items.map((it, idx) => (
+                    <div key={idx} className="row-between text-xs mono-text">
+                      <span>{it.relative_path} ({it.char_count} karakter)</span>
+                      <span>{it.error ? `Error: ${it.error}` : it.status}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </details>
         </section>
       )}
     </div>

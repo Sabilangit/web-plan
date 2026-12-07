@@ -127,24 +127,29 @@ export function ProjectOverviewPage({
           </p>
         </div>
         <div className="row-wrap">
-          <a
-            href={studioApi.proposalExportUrl(project.slug)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-sm"
-            data-testid="export-proposal-link"
-          >
-            <Printer size={14} aria-hidden="true" />
-            Ekspor Proposal (HTML / PDF)
-          </a>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => setShowTierPanel((v) => !v)}
-          >
-            <ArrowUpDown size={14} aria-hidden="true" />
-            Ubah Skala Paket
-          </button>
+          <details className="action-dropdown">
+            <summary className="btn btn-ghost btn-sm">Aksi Lain</summary>
+            <div className="action-dropdown-menu">
+              <a
+                href={studioApi.proposalExportUrl(project.slug)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-sm"
+                data-testid="export-proposal-link"
+              >
+                <Printer size={14} aria-hidden="true" />
+                Ekspor Proposal (HTML / PDF)
+              </a>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setShowTierPanel((v) => !v)}
+              >
+                <ArrowUpDown size={14} aria-hidden="true" />
+                Ubah Skala Paket
+              </button>
+            </div>
+          </details>
           <button type="button" className="btn" onClick={() => onNavigate("documents")}>
             <FileText size={15} aria-hidden="true" />
             Buka Dokumen
