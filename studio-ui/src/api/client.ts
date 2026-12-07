@@ -19,7 +19,10 @@ export function setCsrfToken(token: string | null) {
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
-  if (options.body && !headers.has("Content-Type")) {
+  const isBinaryBody =
+    typeof Blob !== "undefined" &&
+    (options.body instanceof Blob || options.body instanceof ArrayBuffer || ArrayBuffer.isView(options.body));
+  if (options.body && !isBinaryBody && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   const method = (options.method || "GET").toUpperCase();
@@ -458,4 +461,52 @@ export const studioApi = {
       method: "POST",
       body: JSON.stringify({ destination_name, check_source }),
     }),
+
+  listReferences: (scope: "global" | "project", projectSlug?: string) => {
+    const params = new URLSearchParams({ scope });
+    if (scope === "project" && projectSlug) {
+      params.set("project_slug", projectSlug);
+    }
+    return request<import("../types/studio").ReferenceListResponse>(
+      `/api/references?${params.toString()}`
+    );
+  },
+
+  uploadReference: (
+    scope: "global" | "project",
+    file: File,
+    options?: { projectSlug?: string; label?: string }
+  ) => {
+    const params = new URLSearchParams({ scope });
+    if (scope === "project" && options?.projectSlug) {
+      params.set("project_slug", options.projectSlug);
+    }
+    const headers: Record<string, string> = {
+      "Content-Type": file.type || "application/octet-stream",
+      "X-Reference-Filename": encodeURIComponent(file.name),
+    };
+    if (options?.label?.trim()) {
+      headers["X-Reference-Label"] = encodeURIComponent(options.label.trim());
+    }
+    return request<{ item: import("../types/studio").ReferenceItem }>(
+      `/api/references/upload?${params.toString()}`,
+      {
+        method: "POST",
+        headers,
+        body: file,
+      }
+    );
+  },
+
+  deleteReference: (scope: "global" | "project", filename: string, projectSlug?: string) => {
+    const params = new URLSearchParams();
+    if (scope === "project" && projectSlug) {
+      params.set("project_slug", projectSlug);
+    }
+    const suffix = params.toString() ? `?${params.toString()}` : "";
+    return request<{ deleted: boolean; filename: string; scope: string }>(
+      `/api/references/file/${scope}/${encodeURIComponent(filename)}${suffix}`,
+      { method: "DELETE" }
+    );
+  },
 };

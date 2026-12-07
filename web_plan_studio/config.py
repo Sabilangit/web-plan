@@ -12,6 +12,7 @@ class StudioConfig:
     repo_root: Path
     workspace_root: Path | None = None
     handoff_root: Path | None = None
+    references_root: Path | None = None
     data_dir: Path | None = None
     host: str = "127.0.0.1"
     port: int = 8765
@@ -21,6 +22,7 @@ class StudioConfig:
     open_browser: bool = True
     enable_test_agent: bool = False
     max_request_bytes: int = 2 * 1024 * 1024
+    max_upload_bytes: int = 10 * 1024 * 1024
     question_timeout_seconds: float = 1800.0
     agent_timeout_seconds: float = 300.0
     static_dir: Path = field(default_factory=lambda: Path(__file__).resolve().parent / "static")
@@ -36,6 +38,11 @@ class StudioConfig:
             self.handoff_root = (self.repo_root / "handoffs").resolve()
         else:
             self.handoff_root = Path(self.handoff_root).resolve()
+
+        if self.references_root is None:
+            self.references_root = (self.repo_root / "references").resolve()
+        else:
+            self.references_root = Path(self.references_root).resolve()
 
         if self.data_dir is None:
             self.data_dir = (self.repo_root / ".web-plan-studio").resolve()
@@ -62,9 +69,11 @@ class StudioConfig:
     def ensure_runtime_dirs(self) -> None:
         assert self.workspace_root is not None
         assert self.handoff_root is not None
+        assert self.references_root is not None
         assert self.data_dir is not None
         self.workspace_root.mkdir(parents=True, exist_ok=True)
         self.handoff_root.mkdir(parents=True, exist_ok=True)
+        self.references_root.mkdir(parents=True, exist_ok=True)
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.log_dir.mkdir(parents=True, exist_ok=True)
 

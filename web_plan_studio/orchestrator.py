@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from .core_adapter import CoreAdapter
 from .document_engine import DocumentEngine
 from .models import TierRecommendationResponse
+from .references_manager import ReferencesManager
 from .session_manager import SessionManager
 
 
@@ -39,11 +40,13 @@ class InterviewOrchestrator:
         core: CoreAdapter,
         sessions: SessionManager,
         docs: DocumentEngine,
+        references: Optional[ReferencesManager] = None,
     ) -> None:
         self.repo_root = Path(repo_root).resolve()
         self.core = core
         self.sessions = sessions
         self.docs = docs
+        self.references = references
 
     def recommend_tier(self, idea_text: str) -> TierRecommendationResponse:
         text = (idea_text or "").lower()
@@ -229,6 +232,8 @@ class InterviewOrchestrator:
             "decisions": decisions,
             "answered_history": answered_pairs,
         }
+        if self.references is not None:
+            context["references"] = self.references.list_all_for_agent_context(project["slug"])
         if include_global_context:
             context["global_context"] = self.read_global_context()
         return context
@@ -240,6 +245,15 @@ class InterviewOrchestrator:
             f"- [{item['topic']}] Q: {item['prompt']} -> A ({item['answer_kind']}): "
             f"{', '.join(item['selected_options'])} {item['free_text']}".strip()
             for item in ctx["answered_history"][-12:]
+        )
+        refs_info = ctx.get("references") or {}
+        ref_files = list(refs_info.get("global_files") or []) + list(refs_info.get("project_files") or [])
+        ref_section = (
+            "\nFILE REFERENSI DESAIN PENGGUNA (LIHAT JIKA RELEVAN DENGAN VISUAL):\n"
+            + "\n".join(f"- {path}" for path in ref_files[:20])
+            + "\n"
+            if ref_files
+            else ""
         )
         return (
             "Kamu adalah Web Plan AI Planning Partner (Product Consultant, UI/UX Strategist, "
@@ -258,5 +272,6 @@ class InterviewOrchestrator:
             "dengan status `MENUNGGU PERSETUJUAN`. Kamu DILARANG keras menandai dokumen `DISETUJUI` atau "
             "mengubah status keputusan menjadi `APPROVED` tanpa persetujuan eksplisit pengguna di UI.\n"
             "8. Jangan pernah meminta atau menulis secret, password, atau API key nyata.\n"
+            + ref_section
             + (f"\nRIWAYAT JAWABAN TERAKHIR (JANGAN TANYA ULANG):\n{answered_lines}\n" if answered_lines else "")
         )

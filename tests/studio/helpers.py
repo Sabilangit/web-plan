@@ -23,9 +23,11 @@ def make_studio_env(
     tmp = Path(tempfile.mkdtemp(prefix="wps_test_"))
     workspace_root = tmp / "projects"
     handoff_root = tmp / "handoffs"
+    references_root = tmp / "references"
     data_dir = tmp / "studio_data"
     workspace_root.mkdir(parents=True, exist_ok=True)
     handoff_root.mkdir(parents=True, exist_ok=True)
+    references_root.mkdir(parents=True, exist_ok=True)
     data_dir.mkdir(parents=True, exist_ok=True)
 
     token = "test-studio-secret-token-123456"
@@ -33,6 +35,7 @@ def make_studio_env(
         repo_root=REPO_ROOT,
         workspace_root=workspace_root,
         handoff_root=handoff_root,
+        references_root=references_root,
         data_dir=data_dir,
         host="127.0.0.1",
         port=8765,

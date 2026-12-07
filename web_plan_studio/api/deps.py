@@ -15,6 +15,7 @@ from ..database import StudioDatabase
 from ..document_engine import DocumentEngine
 from ..mcp_server import McpServerHandler
 from ..orchestrator import InterviewOrchestrator
+from ..references_manager import ReferencesManager
 from ..security import generate_token, verify_token, verify_token_hash
 from ..session_manager import SessionManager, SessionNotFoundError
 
@@ -26,6 +27,7 @@ class StudioServices:
     core: CoreAdapter
     sessions: SessionManager
     docs: DocumentEngine
+    references: ReferencesManager
     orchestrator: InterviewOrchestrator
     tools: AgentToolService
     mcp: McpServerHandler

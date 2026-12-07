@@ -196,9 +196,34 @@ export interface ReadinessReport {
   findings: ReadinessFinding[];
 }
 
+export type ReferenceScope = "global" | "project";
+
+export interface ReferenceItem {
+  filename: string;
+  scope: ReferenceScope;
+  project_slug: string | null;
+  relative_path: string;
+  size_bytes: number;
+  mime_type: string;
+  is_image: boolean;
+  modified_at: string;
+  preview_url: string;
+}
+
+export interface ReferenceListResponse {
+  scope: ReferenceScope;
+  project_slug: string | null;
+  folder_relative: string;
+  folder_path: string;
+  items: ReferenceItem[];
+  allowed_extensions: string[];
+  max_upload_bytes: number;
+}
+
 export type PageId =
   | "dashboard"
   | "create"
+  | "references"
   | "agent-setup"
   | "interview"
   | "overview"

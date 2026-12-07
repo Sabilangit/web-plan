@@ -11,6 +11,7 @@ import { ProjectOverviewPage } from "./pages/ProjectOverviewPage";
 import { DocumentWorkspacePage } from "./pages/DocumentWorkspacePage";
 import { ReviewApprovalPage } from "./pages/ReviewApprovalPage";
 import { HandoffPage } from "./pages/HandoffPage";
+import { ReferencesPage } from "./pages/ReferencesPage";
 
 export function App() {
   const [authReady, setAuthReady] = useState(false);
@@ -53,7 +54,7 @@ export function App() {
 
   if (authError) {
     return (
-      <div style={{ maxWidth: 640, margin: "64px auto", padding: 20 }}>
+      <div className="auth-screen">
         <ErrorBanner message={authError} />
       </div>
     );
@@ -61,7 +62,7 @@ export function App() {
 
   if (!authReady) {
     return (
-      <div style={{ maxWidth: 640, margin: "64px auto", padding: 20 }}>
+      <div className="auth-screen">
         <LoadingState message="Menghubungkan browser dengan server aman Web Plan Studio..." />
       </div>
     );
@@ -99,6 +100,10 @@ export function App() {
           onCreated={handleCreatedProject}
           onCancel={() => setActivePage("dashboard")}
         />
+      )}
+
+      {activePage === "references" && (
+        <ReferencesPage project={activeProject} session={activeSession} />
       )}
 
       {activePage === "agent-setup" && activeProject && (

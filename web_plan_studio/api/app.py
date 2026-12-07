@@ -19,6 +19,7 @@ from ..database import StudioDatabase
 from ..document_engine import DocumentEngine
 from ..mcp_server import McpServerHandler
 from ..orchestrator import InterviewOrchestrator
+from ..references_manager import ReferencesManager
 from ..security import (
     generate_token,
     is_allowed_host_header,
@@ -31,6 +32,7 @@ from .routes_agents import router as agents_router
 from .routes_bridge import router as bridge_router
 from .routes_governance import router as governance_router
 from .routes_projects import router as projects_router
+from .routes_references import router as references_router
 from .routes_sessions import router as sessions_router
 from .routes_system import router as system_router
 
@@ -48,7 +50,14 @@ def create_app(
     core = CoreAdapter(cfg.repo_root, cfg.workspace_root, cfg.handoff_root)
     sessions = SessionManager(db)
     docs = DocumentEngine(core, sessions)
-    orchestrator = InterviewOrchestrator(cfg.repo_root, core, sessions, docs)
+    assert cfg.references_root is not None
+    assert cfg.workspace_root is not None
+    references = ReferencesManager(
+        cfg.references_root,
+        cfg.workspace_root,
+        max_upload_bytes=cfg.max_upload_bytes,
+    )
+    orchestrator = InterviewOrchestrator(cfg.repo_root, core, sessions, docs, references=references)
     tools = AgentToolService(
         core=core,
         sessions=sessions,
@@ -66,6 +75,7 @@ def create_app(
         core=core,
         sessions=sessions,
         docs=docs,
+        references=references,
         orchestrator=orchestrator,
         tools=tools,
         mcp=mcp,
@@ -112,7 +122,12 @@ def create_app(
             )
 
         content_length = request.headers.get("content-length")
-        if content_length and content_length.isdigit() and int(content_length) > cfg.max_request_bytes:
+        size_limit = (
+            cfg.max_upload_bytes
+            if request.url.path == "/api/references/upload"
+            else cfg.max_request_bytes
+        )
+        if content_length and content_length.isdigit() and int(content_length) > size_limit:
             return JSONResponse(
                 status_code=413,
                 content={"detail": "Ukuran request melebihi batas maksimum yang diizinkan."},
@@ -129,6 +144,7 @@ def create_app(
 
     app.include_router(system_router)
     app.include_router(projects_router)
+    app.include_router(references_router)
     app.include_router(sessions_router)
     app.include_router(agents_router)
     app.include_router(bridge_router)

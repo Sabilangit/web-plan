@@ -9,6 +9,8 @@ import { HandoffPage } from "../pages/HandoffPage";
 import { InterviewRoomPage } from "../pages/InterviewRoomPage";
 import { ReviewApprovalPage } from "../pages/ReviewApprovalPage";
 import { DocumentWorkspacePage } from "../pages/DocumentWorkspacePage";
+import { ProjectOverviewPage } from "../pages/ProjectOverviewPage";
+import { ReferencesPage } from "../pages/ReferencesPage";
 import { InterviewQuestion, ProjectSummary, SessionInfo } from "../types/studio";
 
 function mockJsonResponse(data: unknown, status = 200) {
@@ -638,5 +640,192 @@ describe("Web Plan Studio Frontend", () => {
 
     await user.click(screen.getByRole("button", { name: /Setujui Kondisi Proyek Saat Ini/i }));
     await waitFor(() => expect(approvedFp).toBe(true));
+  });
+
+  it("renders ProjectOverviewPage KPI progressbar, incomplete/approved lists, and quick actions", async () => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn();
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes("/overview")) {
+        return mockJsonResponse({
+          summary: {
+            required_total: 8,
+            required_approved: 3,
+            awaiting_approval: 2,
+            completion_percent: 38,
+          },
+          completed_documents: [
+            {
+              number: 1,
+              relative_path: "01-project-brief.md",
+              title: "Ringkasan Ide & Tujuan Proyek",
+              plain_desc: "Brief",
+              group_id: "ide",
+              group_title: "Ide",
+              requirement: "Required",
+              exists: true,
+              status: "DISETUJUI",
+              placeholder_count: 0,
+              sha256: "abc",
+              unconfirmed_assumptions_count: 0,
+            },
+          ],
+          incomplete_documents: [
+            {
+              number: 2,
+              relative_path: "02-prd.md",
+              title: "Daftar Fitur & Kebutuhan",
+              plain_desc: "PRD",
+              group_id: "fitur",
+              group_title: "Fitur",
+              requirement: "Required",
+              exists: true,
+              status: "MENUNGGU PERSETUJUAN",
+              placeholder_count: 2,
+              sha256: "def",
+              unconfirmed_assumptions_count: 1,
+            },
+          ],
+          pending_decisions: [],
+          readiness: {
+            project: "kopi-baru",
+            state: "NOT_READY",
+            tier: "Lite",
+            fingerprint: "sha256:" + "a".repeat(64),
+            approval_state: "MISSING",
+            conditional_state: "NOT_APPLICABLE",
+            traceability_state: "NOT_APPLICABLE",
+            privacy: {
+              declared_mode: "local-only",
+              git_available: true,
+              repository_found: true,
+              tracked_file_count: 0,
+              remote_visibility: "UNKNOWN",
+            },
+            findings: [],
+          },
+        });
+      }
+      return mockJsonResponse({});
+    });
+
+    render(<ProjectOverviewPage project={sampleProject} onNavigate={onNavigate} />);
+    expect(await screen.findByText("38%")).toBeInTheDocument();
+    const pb = screen.getByRole("progressbar", { name: /Progres dokumen wajib/i });
+    expect(pb).toHaveAttribute("aria-valuenow", "38");
+    expect(screen.getByText("Daftar Fitur & Kebutuhan")).toBeInTheDocument();
+    expect(screen.getByText("Ringkasan Ide & Tujuan Proyek")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Tinjau Sekarang/i }));
+    expect(onNavigate).toHaveBeenCalledWith("review");
+  });
+
+  it("supports WAI-ARIA keyboard tab switching on AgentSetupPage", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      if (String(input).endsWith("/api/agents")) {
+        return mockJsonResponse({ agents: [] });
+      }
+      return mockJsonResponse({});
+    });
+
+    render(
+      <AgentSetupPage
+        project={sampleProject}
+        session={null}
+        onSessionUpdated={vi.fn()}
+        onOpenInterview={vi.fn()}
+      />
+    );
+
+    const connectTab = await screen.findByRole("tab", { name: /1\. Connect Existing Agent/i });
+    const launchTab = screen.getByRole("tab", { name: /2\. Launch Agent/i });
+    expect(connectTab).toHaveAttribute("aria-selected", "true");
+    expect(launchTab).toHaveAttribute("aria-selected", "false");
+
+    connectTab.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(launchTab).toHaveAttribute("aria-selected", "true");
+    expect(connectTab).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("uploads, displays, switches scope, and deletes files in ReferencesPage", async () => {
+    const user = userEvent.setup();
+    let items = [
+      {
+        filename: "inspirasi-awal.png",
+        scope: "global" as const,
+        project_slug: null,
+        relative_path: "references/inspirasi-awal.png",
+        size_bytes: 20480,
+        mime_type: "image/png",
+        is_image: true,
+        modified_at: "2026-12-07T00:00:00Z",
+        preview_url: "/api/references/file/global/inspirasi-awal.png",
+      },
+    ];
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const url = String(input);
+      if (url.includes("/api/references/upload") && init?.method === "POST") {
+        const added = {
+          filename: "contoh-baru.png",
+          scope: "global" as const,
+          project_slug: null,
+          relative_path: "references/contoh-baru.png",
+          size_bytes: 1200,
+          mime_type: "image/png",
+          is_image: true,
+          modified_at: "2026-12-07T00:05:00Z",
+          preview_url: "/api/references/file/global/contoh-baru.png",
+        };
+        items = [added, ...items];
+        return mockJsonResponse({ item: added });
+      }
+      if (url.includes("/api/references/file/global/") && init?.method === "DELETE") {
+        items = items.filter((i) => i.filename !== "inspirasi-awal.png");
+        return mockJsonResponse({ deleted: true, filename: "inspirasi-awal.png", scope: "global" });
+      }
+      if (url.includes("/api/references?")) {
+        const isProject = url.includes("scope=project");
+        return mockJsonResponse({
+          scope: isProject ? "project" : "global",
+          project_slug: isProject ? "kopi-baru" : null,
+          folder_relative: isProject ? "projects/kopi-baru/references/" : "references/",
+          folder_path: isProject ? "C:/repo/projects/kopi-baru/references" : "C:/repo/references",
+          items: isProject ? [] : items,
+          allowed_extensions: [".gif", ".jpeg", ".jpg", ".pdf", ".png", ".webp"],
+          max_upload_bytes: 10 * 1024 * 1024,
+        });
+      }
+      return mockJsonResponse({});
+    });
+
+    render(<ReferencesPage project={sampleProject} session={null} />);
+
+    expect(await screen.findByText("inspirasi-awal.png")).toBeInTheDocument();
+    expect(screen.getByTestId("references-folder-badge")).toHaveTextContent("references/");
+
+    // Upload a PNG file
+    const fileInput = screen.getByLabelText(/Pilih file referensi gambar atau PDF/i);
+    const mockFile = new File([new Uint8Array([137, 80, 78, 71])], "contoh-baru.png", {
+      type: "image/png",
+    });
+    await user.upload(fileInput, mockFile);
+    expect(await screen.findByText("contoh-baru.png")).toBeInTheDocument();
+
+    // Two-step delete confirmation
+    await user.click(screen.getByRole("button", { name: /Hapus inspirasi-awal\.png/i }));
+    await user.click(screen.getByRole("button", { name: /Yakin Hapus\?/i }));
+    await waitFor(() => {
+      expect(screen.queryByText("inspirasi-awal.png")).not.toBeInTheDocument();
+    });
+
+    // Switch scope tab to project references folder
+    await user.click(screen.getByRole("tab", { name: /Khusus Proyek: Kopi Baru/i }));
+    expect(await screen.findByTestId("references-folder-badge")).toHaveTextContent(
+      "projects/kopi-baru/references/"
+    );
   });
 });
