@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Plan Wizard — Rencanakan Website dengan AI Sebelum Coding</title>
+  <meta name="description" content="Wizard statis berbahasa Indonesia untuk merencanakan website & web app sebelum AI coding. Tanpa backend, tanpa login, tanpa API key.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23B44318'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='700' fill='%23FFFFFF'%3EW%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./wizard/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#wizard" class="brand-lockup" id="brand-home-link">
+        <span class="brand-mark" aria-hidden="true">W</span>
+        <span>
+          <span class="brand-title">Web Plan Wizard</span>
+          <span class="brand-sub">Perencanaan Website Sebelum AI Coding</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" role="tablist" aria-label="Navigasi utama Web Plan">
+        <button type="button" class="nav-tab" role="tab" id="tab-wizard" aria-selected="true" aria-controls="view-wizard" data-view="wizard">
+          Wizard
+        </button>
+        <button type="button" class="nav-tab" role="tab" id="tab-gallery" aria-selected="false" aria-controls="view-gallery" data-view="gallery">
+          Galeri 3 Contoh
+        </button>
+        <button type="button" class="nav-tab" role="tab" id="tab-guide" aria-selected="false" aria-controls="view-guide" data-view="guide">
+          Panduan Ringkas
+        </button>
+      </nav>
+
+      <div class="header-meta">
+        <button type="button" class="mini-link-btn" id="btn-open-glossary" aria-haspopup="dialog">Kamus Istilah</button>
+        <span class="draft-pill" id="draft-status-pill" aria-live="polite">Draft tersimpan otomatis</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <!-- VIEW 1: WIZARD PERENCANAAN -->
+    <section id="view-wizard" class="view-panel" role="tabpanel" aria-labelledby="tab-wizard">
+      <div class="hero-banner">
+        <div>
+          <span class="hero-eyebrow">100% Statis • Tanpa Login • Tanpa API Key</span>
+          <h1>Susun rencana websitemu dalam 5 langkah santai.</h1>
+          <p>
+            Jawab dengan bahasa sehari-hari (boleh klik <strong>"Belum tahu, minta rekomendasi AI"</strong> kapan saja).
+            Hasilnya langsung berupa <strong>prompt siap salin</strong> dan <strong>paket dokumen Markdown/ZIP</strong> dari template asli repository ini.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-secondary" id="btn-open-gallery-shortcut">
+            Lihat 3 Contoh Hasil
+          </button>
+        </div>
+      </div>
+
+      <div class="wizard-grid">
+        <!-- Kolom Utama Wizard -->
+        <div>
+          <div class="stepper-card" aria-label="Progres langkah wizard">
+            <div class="progress-header">
+              <span id="progress-label"><strong>Langkah 1 dari 5</strong> — Skala &amp; Tier Proyek</span>
+              <span id="progress-percent">20%</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20" id="progress-bar">
+              <div class="progress-fill" id="progress-fill" style="width: 20%"></div>
+            </div>
+            <ol class="step-list" id="step-list">
+              <li>
+                <button type="button" class="step-btn" data-step="1" aria-current="step">
+                  <span class="step-num">1</span>
+                  <span class="step-btn-label">Skala &amp; Tier</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="step-btn" data-step="2">
+                  <span class="step-num">2</span>
+                  <span class="step-btn-label">Ide &amp; Target</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="step-btn" data-step="3">
+                  <span class="step-num">3</span>
+                  <span class="step-btn-label">Fitur &amp; Halaman</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="step-btn" data-step="4">
+                  <span class="step-num">4</span>
+                  <span class="step-btn-label">Gaya Visual</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="step-btn" data-step="5">
+                  <span class="step-num">5</span>
+                  <span class="step-btn-label">Hasil &amp; Unduh</span>
+                </button>
+              </li>
+            </ol>
+          </div>
+
+          <div class="privacy-banner" id="privacy-alert-bar" role="alert" aria-live="assertive" hidden>
+            <div class="privacy-banner-head">
+              <strong>Peringatan Privasi &amp; Keamanan — terdeteksi pola data sensitif</strong>
+              <span id="privacy-count-badge" style="font-size:0.8rem;font-weight:700;"></span>
+            </div>
+            <ul class="privacy-list" id="privacy-findings-list"></ul>
+            <div class="privacy-actions">
+              <button type="button" class="btn-danger-soft" id="btn-auto-redact">Sensor Otomatis dengan Placeholder</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <!-- STEP 1: KUIS TIER 3–4 PERTANYAAN -->
+            <div class="step-panel" data-step-panel="1">
+              <h2 class="step-title">1. Tentukan skala websitemu (otomatis)</h2>
+              <p class="step-desc">
+                Cukup jawab 3–4 pertanyaan sederhana ini. Sistem langsung memilihkan paket dokumen paling ringkas supaya kamu tidak mengisi hal yang tidak perlu.
+              </p>
+
+              <fieldset class="quiz-question" id="quiz-login">
+                <legend>1) Apakah pengunjung perlu login / punya akun?</legend>
+                <p class="quiz-q-hint">Contoh: akun member, akun karyawan, akun siswa/dosen.</p>
+                <div class="choice-row" data-quiz-field="quizLogin">
+                  <button type="button" class="choice-pill" data-value="tidak" aria-pressed="false">Tidak perlu</button>
+                  <button type="button" class="choice-pill" data-value="ya" aria-pressed="false">Ya, perlu akun</button>
+                  <button type="button" class="choice-pill" data-value="belum-tahu" aria-pressed="false">Belum tahu, minta rekomendasi AI</button>
+                </div>
+              </fieldset>
+
+              <fieldset class="quiz-question" id="quiz-data">
+                <legend>2) Apakah website perlu menyimpan &amp; mengolah data secara dinamis?</legend>
+                <p class="quiz-q-hint">Contoh: catatan tugas, booking jadwal, daftar stok, pesanan — bukan sekadar info profil/menu statis.</p>
+                <div class="choice-row" data-quiz-field="quizData">
+                  <button type="button" class="choice-pill" data-value="tidak" aria-pressed="false">Tidak, info statis saja</button>
+                  <button type="button" class="choice-pill" data-value="ya" aria-pressed="false">Ya, simpan &amp; olah data</button>
+                  <button type="button" class="choice-pill" data-value="belum-tahu" aria-pressed="false">Belum tahu, minta rekomendasi AI</button>
+                </div>
+              </fieldset>
+
+              <fieldset class="quiz-question" id="quiz-complex">
+                <legend>3) Apakah ada pembayaran online, multi-role kompleks, atau integrasi API eksternal penting?</legend>
+                <p class="quiz-q-hint">Contoh: checkout payment gateway, akun pembeli + penjual + admin, atau langganan SaaS.</p>
+                <div class="choice-row" data-quiz-field="quizComplex">
+                  <button type="button" class="choice-pill" data-value="tidak" aria-pressed="false">Tidak ada</button>
+                  <button type="button" class="choice-pill" data-value="ya" aria-pressed="false">Ya, ada</button>
+                  <button type="button" class="choice-pill" data-value="belum-tahu" aria-pressed="false">Belum tahu, minta rekomendasi AI</button>
+                </div>
+              </fieldset>
+
+              <div class="tier-result-box" id="tier-result-box" aria-live="polite">
+                <div class="tier-result-top">
+                  <span class="tier-badge lite" id="tier-badge">Rekomendasi: Lite</span>
+                  <span id="tier-doc-count" style="font-size:0.84rem;font-weight:600;color:var(--ink-soft);">8 dokumen inti</span>
+                </div>
+                <h3 id="tier-result-title">Cocok untuk Landing Page, Profil Usaha, atau Portofolio</h3>
+                <p id="tier-result-desc">Cukup 8 dokumen inti — tanpa database, tanpa API, dan bisa langsung selesai sangat cepat.</p>
+
+                <label class="fast-mode-box" id="fast-mode-wrapper">
+                  <input type="checkbox" id="fast-mode-checkbox">
+                  <span>
+                    <strong>4) Aktifkan Mode Cepat (maks. 10 pertanyaan untuk landing page)</strong><br>
+                    <span style="font-size:0.84rem;color:var(--muted);">Direkomendasikan bila kamu ingin wawancara AI selesai ringkas &amp; langsung dapat paket handoff.</span>
+                  </span>
+                </label>
+
+                <fieldset class="quiz-question" id="standard-api-wrapper" hidden style="margin-top:12px;margin-bottom:0;background:var(--surface);">
+                  <legend>4) Khusus Tier Standard: Apakah perlu dokumen <code>11-api-specification.md</code>?</legend>
+                  <p class="quiz-q-hint">Pilih "Ya" bila web app punya integrasi layanan pihak ketiga atau API terpisah. Keputusan ini akan dicatat otomatis di <code>15-decision-log.md</code>.</p>
+                  <div class="choice-row" data-quiz-field="needsApiIntegration">
+                    <button type="button" class="choice-pill" data-value="tidak" aria-pressed="false">Tidak perlu (lewati)</button>
+                    <button type="button" class="choice-pill" data-value="ya" aria-pressed="false">Ya, sertakan dokumen API</button>
+                  </div>
+                </fieldset>
+
+                <div class="tier-override-row">
+                  <span>Ingin ubah manual?</span>
+                  <button type="button" class="mini-link-btn" data-tier-override="Lite">Lite</button>
+                  <button type="button" class="mini-link-btn" data-tier-override="Standard">Standard</button>
+                  <button type="button" class="mini-link-btn" data-tier-override="Full">Full</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 2: IDE & TARGET PENGUNJUNG -->
+            <div class="step-panel" data-step-panel="2" hidden>
+              <h2 class="step-title">2. Ceritakan ide &amp; siapa pengunjungnya</h2>
+              <p class="step-desc">
+                Tulis santai saja seperti menjelaskan ke teman. Jangan pernah menuliskan password, API key, atau data pribadi nyata di sini.
+              </p>
+
+              <div class="field">
+                <div class="field-head">
+                  <label class="field-label" for="project-name">Nama sementara website / proyek</label>
+                  <button type="button" class="ai-help-btn" data-ai-fill="projectName" data-ai-text="Belum tahu, minta rekomendasi AI untuk nama yang pas">Belum tahu, minta rekomendasi AI</button>
+                </div>
+                <input type="text" id="project-name" class="input" placeholder="Misal: Cuci Sepatu Bersih, Portofolio Raka, atau Catatan Stok Toko">
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label class="field-label" for="project-idea">Ceritakan ide utamamu (1–3 kalimat)</label>
+                  <button type="button" class="ai-help-btn" data-ai-fill="idea" data-ai-text="Saya punya ide website sederhana untuk usaha/kebutuhan saya, tolong bantu gali detailnya lewat wawancara dari nol.">Belum tahu, bantu gali</button>
+                </div>
+                <textarea id="project-idea" class="textarea" placeholder="Misal: Saya mau bikin website usaha laundry kiloan sekitar kampus biar mahasiswa bisa lihat daftar harga dan langsung pesan jemput lewat WhatsApp."></textarea>
+              </div>
+
+              <fieldset class="field" id="goals-group" style="border:0;padding:0;margin-left:0;margin-right:0;">
+                <div class="field-head">
+                  <legend class="field-label">Tujuan utama website ini (boleh pilih lebih dari satu)</legend>
+                </div>
+                <div class="choice-row" data-multi-field="goals">
+                  <button type="button" class="choice-pill" data-value="Menjual produk / jasa" aria-pressed="false">Menjual produk / jasa</button>
+                  <button type="button" class="choice-pill" data-value="Menampilkan info &amp; profil usaha" aria-pressed="false">Profil usaha / informasi</button>
+                  <button type="button" class="choice-pill" data-value="Portofolio pribadi / studio" aria-pressed="false">Portofolio karya</button>
+                  <button type="button" class="choice-pill" data-value="Mengelola pekerjaan / tugas" aria-pressed="false">Kelola tugas / tim</button>
+                  <button type="button" class="choice-pill" data-value="Mengelola data &amp; administrasi" aria-pressed="false">Kelola data / stok</button>
+                  <button type="button" class="choice-pill" data-value="Komunitas / belajar online" aria-pressed="false">Komunitas / belajar</button>
+                  <button type="button" class="choice-pill" data-value="Belum tahu, minta rekomendasi AI" aria-pressed="false">Belum tahu, minta rekomendasi AI</button>
+                </div>
+              </fieldset>
+
+              <div class="field">
+                <div class="field-head">
+                  <label class="field-label" for="project-audience">Siapa target pengunjung utamanya?</label>
+                  <button type="button" class="ai-help-btn" data-ai-fill="audience" data-ai-text="Belum tahu, minta rekomendasi AI untuk memetakan target pengguna utama">Belum tahu, minta rekomendasi AI</button>
+                </div>
+                <input type="text" id="project-audience" class="input" placeholder="Misal: Pelanggan sekitar dari Instagram &amp; Google Maps, usia 20–40 tahun">
+              </div>
+
+              <fieldset class="field" style="border:0;padding:0;margin-left:0;margin-right:0;">
+                <legend class="field-label" style="margin-bottom:8px;">Paling sering dibuka lewat perangkat apa?</legend>
+                <div class="choice-row" data-single-field="deviceFocus">
+                  <button type="button" class="choice-pill" data-value="HP (mobile-first)" aria-pressed="false">Mayoritas HP</button>
+                  <button type="button" class="choice-pill" data-value="Laptop / Desktop" aria-pressed="false">Mayoritas Laptop</button>
+                  <button type="button" class="choice-pill" data-value="HP &amp; Laptop seimbang" aria-pressed="false">HP &amp; Laptop seimbang</button>
+                  <button type="button" class="choice-pill" data-value="Belum tahu, minta rekomendasi AI" aria-pressed="false">Belum tahu, minta rekomendasi AI</button>
+                </div>
+              </fieldset>
+
+              <div class="field" style="margin-bottom:0;">
+                <div class="field-head">
+                  <label class="field-label" for="primary-cta">Apa 1 aksi paling penting yang kamu harapkan dari pengunjung?</label>
+                  <button type="button" class="ai-help-btn" data-ai-fill="primaryCta" data-ai-text="Belum tahu, minta rekomendasi AI untuk tombol aksi utama (CTA)">Belum tahu, minta rekomendasi AI</button>
+                </div>
+                <input type="text" id="primary-cta" class="input" placeholder="Misal: Klik tombol Pesan via WhatsApp, isi form daftar, atau coba demo">
+              </div>
+            </div>
+
+            <!-- STEP 3: FITUR, BATASAN & HALAMAN -->
+            <div class="step-panel" data-step-panel="3" hidden>
+              <h2 class="step-title">3. Kunci fitur wajib, batasan &amp; halaman</h2>
+              <p class="step-desc">
+                Bagian ini mencegah AI mengarang fitur yang tidak kamu minta. Cukup tulis inti versi pertamanya saja.
+              </p>
+
+              <div class="field">
+                <div class="field-head">
+                  <label class="field-label" for="must-features">Fitur yang WAJIB ada di versi pertama (<code>MUST</code>)</label>
+                  <button type="button" class="ai-help-btn" data-ai-fill="mustFeatures" data-ai-text="Belum tahu, minta rekomendasi AI fitur paling minimal agar cepat jadi">Belum tahu, minta rekomendasi AI</button>
+                </div>
+                <textarea id="must-features" class="textarea" placeholder="Misal: Daftar layanan &amp; harga per kategori, testimoni singkat, peta lokasi, dan tombol pesan WhatsApp otomatis."></textarea>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label class="field-label" for="not-now">Hal yang SENGAJA DITUNDA dulu (<code>NOT NOW</code>)</label>
+                  <button type="button" class="ai-help-btn" data-ai-fill="notNow" data-ai-text="Belum tahu, minta rekomendasi AI fitur apa saja yang sebaiknya ditunda dulu">Belum tahu, minta rekomendasi AI</button>
+                </div>
+                <p class="field-hint">Menyebutkan apa yang belum dibuat sangat membantu agar AI tidak over-engineering.</p>
+                <input type="text" id="not-now" class="input" placeholder="Misal: Belum perlu login member, belum perlu pembayaran otomatis, belum perlu aplikasi Android">
+              </div>
+
+              <fieldset class="field" id="pages-group" style="border:0;padding:0;margin-left:0;margin-right:0;">
+                <legend class="field-label" style="margin-bottom:8px;">Bagian atau halaman apa saja yang dibutuhkan?</legend>
+                <div class="choice-row" data-multi-field="pages">
+                  <button type="button" class="choice-pill" data-value="Beranda / Hero" aria-pressed="false">Beranda / Hero</button>
+                  <button type="button" class="choice-pill" data-value="Menu / Layanan &amp; Harga" aria-pressed="false">Layanan / Menu &amp; Harga</button>
+                  <button type="button" class="choice-pill" data-value="Tentang Kami" aria-pressed="false">Tentang Kami</button>
+                  <button type="button" class="choice-pill" data-value="Galeri / Portofolio" aria-pressed="false">Galeri / Portofolio</button>
+                  <button type="button" class="choice-pill" data-value="Testimoni &amp; FAQ" aria-pressed="false">Testimoni &amp; FAQ</button>
+                  <button type="button" class="choice-pill" data-value="Lokasi &amp; Kontak WA" aria-pressed="false">Lokasi &amp; Kontak WA</button>
+                  <button type="button" class="choice-pill" data-value="Login &amp; Dashboard" aria-pressed="false">Login &amp; Dashboard</button>
+                  <button type="button" class="choice-pill" data-value="Katalog &amp; Checkout" aria-pressed="false">Katalog &amp; Checkout</button>
+                  <button type="button" class="choice-pill" data-value="Belum tahu, minta rekomendasi AI" aria-pressed="false">Belum tahu, minta rekomendasi AI</button>
+                </div>
+
+                <div class="section-order-box" id="section-order-box">
+                  <p class="section-order-title">Urutan seksi dari atas ke bawah (tampil otomatis di Live Wireframe Langkah 4 &amp; <code>07-page-specification.md</code>):</p>
+                  <ol class="section-order-list" id="section-order-list"></ol>
+                  <div class="custom-section-row">
+                    <label class="sr-only" for="custom-section-input">Tambah seksi atau halaman kustom</label>
+                    <input type="text" id="custom-section-input" class="input" placeholder="Tambah seksi lain (mis. Simulasi Harga, Jadwal Acara)">
+                    <button type="button" class="btn btn-secondary" id="btn-add-section">+ Tambah Seksi</button>
+                  </div>
+                </div>
+              </fieldset>
+
+              <div class="field">
+                <div class="field-head">
+                  <label class="field-label" for="editable-content">Konten mana yang nanti paling sering kamu ubah sendiri? (opsional)</label>
+                </div>
+                <input type="text" id="editable-content" class="input" placeholder="Misal: Daftar harga, jadwal promo bulanan, atau jam buka">
+              </div>
+
+              <div class="field" style="margin-bottom:0;">
+                <div class="field-head">
+                  <label class="field-label" for="success-metric">Website dianggap "berhasil &amp; siap tayang" kalau apa sudah beres?</label>
+                  <button type="button" class="ai-help-btn" data-ai-fill="successMetric" data-ai-text="Belum tahu, minta rekomendasi AI untuk kriteria berhasil versi pertama">Belum tahu, minta rekomendasi AI</button>
+                </div>
+                <input type="text" id="success-metric" class="input" placeholder="Misal: Pengunjung di HP bisa lihat harga dengan jelas dan langsung chat WA tanpa bingung">
+              </div>
+            </div>
+
+            <!-- STEP 4: GAYA VISUAL DENGAN LIVE PREVIEW -->
+            <div class="step-panel" data-step-panel="4" hidden>
+              <h2 class="step-title">4. Pilih gaya visual dengan live preview</h2>
+              <p class="step-desc">
+                Klik salah satu gaya di bawah untuk melihat simulasi warna, font, dan rasa tampilan dengan nama proyekmu — supaya hasil AI tidak generik.
+              </p>
+
+              <div class="live-preview-stage" id="live-preview-stage" aria-live="polite">
+                <!-- Rendered dynamically by app.js -->
+              </div>
+
+              <div class="styles-grid" id="visual-styles-grid" role="group" aria-label="Pilihan gaya visual">
+                <!-- Rendered dynamically by app.js -->
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label class="field-label" for="visual-reference">Punya website / brand referensi yang kamu suka? (opsional)</label>
+                </div>
+                <input type="text" id="visual-reference" class="input" placeholder="Misal: Suka kerapian halaman Notion, atau hangatnya tampilan kafe lokal">
+              </div>
+
+              <div class="field" style="margin-bottom:0;">
+                <div class="field-head">
+                  <label class="field-label" for="visual-avoid">Hal tampilan yang TIDAK kamu sukai (anti-patterns, opsional)</label>
+                  <button type="button" class="ai-help-btn" data-ai-fill="visualAvoid" data-ai-text="Hindari desain AI generik (gradient ungu neon, terlalu banyak kartu bertumpuk, dan teks terlalu kecil di HP)">Isi anti-patterns standar</button>
+                </div>
+                <input type="text" id="visual-avoid" class="input" placeholder="Misal: Tidak suka warna neon mencolok, pop-up berlebihan, atau teks terlalu kecil">
+              </div>
+            </div>
+
+            <!-- STEP 5: HASIL PROMPT & UNDUH MARKDOWN / ZIP -->
+            <div class="step-panel" data-step-panel="5" hidden>
+              <h2 class="step-title">5. Paket rencanamu siap dipakai!</h2>
+              <p class="step-desc">
+                Kamu punya dua cara langsung jalan: <strong>salin prompt di bawah</strong> ke AI favoritmu, atau <strong>unduh paket dokumen Markdown / ZIP</strong> yang dibangun langsung dari master template <code>02-project-template/</code>.
+              </p>
+
+              <h3 style="margin:0 0 6px;font-size:1.05rem;">A. Prompt "Mulai di Sini" Siap Salin</h3>
+              <p class="field-hint" style="margin-bottom:8px;">
+                Tempel sekali ke Antigravity, Cursor, Claude Code, Codex, ChatGPT, Claude, atau Gemini. AI akan langsung melanjutkan bagian yang masih kosong sampai <code>17-coding-handoff.md</code>.
+              </p>
+
+              <div class="output-box" id="generated-prompt" tabindex="0" aria-label="Prompt siap salin untuk AI"></div>
+
+              <div class="action-bar">
+                <button type="button" class="btn btn-primary" id="btn-copy-prompt">Salin Prompt</button>
+                <button type="button" class="btn btn-secondary" id="btn-download-prompt-md">Unduh Prompt (.md)</button>
+                <button type="button" class="btn btn-secondary" id="btn-print-summary">Cetak / Simpan PDF</button>
+                <button type="button" class="btn btn-secondary" id="btn-share-link">Salin Tautan Draft</button>
+              </div>
+
+              <hr style="border:0;border-top:1px solid var(--border);margin:24px 0;">
+
+              <h3 style="margin:0 0 6px;font-size:1.05rem;">B. Unduh Paket Dokumen Markdown / ZIP (dari <code>02-project-template/</code>)</h3>
+              <p class="field-hint">
+                Single source of truth: isi template diambil langsung dari file asli di folder <code>02-project-template/</code>, lalu dilengkapi ringkasan awal dari jawabanmu.
+              </p>
+
+              <div class="alert-banner" id="template-fetch-warning" hidden></div>
+
+              <label class="fast-mode-box" style="margin-bottom:14px;">
+                <input type="checkbox" id="include-skipped-checkbox" checked>
+                <span>
+                  <strong>Sertakan juga dokumen berstatus <code>DILEWATI (TIDAK RELEVAN)</code> dalam ZIP</strong><br>
+                  <span style="font-size:0.82rem;color:var(--muted);">Menjaga struktur folder <code>projects/&lt;nama-proyek&gt;/</code> lengkap dan langsung cocok dengan validator repo.</span>
+                </span>
+              </label>
+
+              <div class="action-bar">
+                <button type="button" class="btn btn-primary" id="btn-download-zip">Unduh Paket Lengkap (.zip)</button>
+                <button type="button" class="btn btn-secondary" id="btn-refresh-templates">Muat Ulang dari Template</button>
+              </div>
+
+              <ul class="doc-download-list" id="doc-download-list" aria-live="polite">
+                <!-- Populated dynamically from 02-project-template/ -->
+              </ul>
+            </div>
+
+            <!-- Navigasi Langkah -->
+            <div class="step-footer">
+              <button type="button" class="btn btn-secondary" id="btn-prev-step">← Sebelumnya</button>
+              <button type="button" class="btn btn-primary" id="btn-next-step">Lanjut →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar Skor Kelengkapan & Draft -->
+        <aside class="sidebar" aria-label="Skor kelengkapan rencana dan pengelolaan draft">
+          <div class="score-card" id="score-card">
+            <div class="score-top">
+              <div class="score-ring" id="score-ring" style="--pct: 0" aria-hidden="true">
+                <span class="score-ring-value" id="score-value">0</span>
+              </div>
+              <div>
+                <p class="score-level" id="score-level">Baru Mulai</p>
+                <p class="score-summary" id="score-summary">Lengkapi beberapa detail awal agar skor meningkat.</p>
+              </div>
+            </div>
+
+            <div class="score-breakdown" id="score-breakdown"></div>
+
+            <p class="suggestions-title">Saran Perbaikan</p>
+            <ul class="suggestion-list" id="suggestion-list"></ul>
+          </div>
+
+          <div class="draft-tools">
+            <strong>Draft Lokal di Browser</strong>
+            <p style="margin:4px 0 0;">Jawabanmu otomatis tersimpan di <code>localStorage</code> browser ini (tidak dikirim ke server mana pun).</p>
+            <div class="draft-tools-actions">
+              <button type="button" class="mini-link-btn" id="btn-load-demo">Isi Contoh Demo</button>
+              <button type="button" class="mini-link-btn" id="btn-export-json">Ekspor .json</button>
+              <button type="button" class="mini-link-btn" id="btn-import-json">Impor .json</button>
+              <button type="button" class="mini-link-btn" id="btn-sidebar-share">Salin Tautan</button>
+              <button type="button" class="mini-link-btn" id="btn-reset-draft">Reset Draft</button>
+            </div>
+            <input type="file" id="import-draft-input" accept="application/json,.json" hidden>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 2: GALERI 3 CONTOH NYATA -->
+    <section id="view-gallery" class="view-panel" role="tabpanel" aria-labelledby="tab-gallery" hidden>
+      <div class="hero-banner">
+        <div>
+          <span class="hero-eyebrow">Dibaca langsung dari folder <code>examples/</code></span>
+          <h1>Galeri 3 Contoh Paket Rencana Nyata</h1>
+          <p>
+            Lihat bagaimana hasil perencanaan untuk skala <strong>Lite</strong>, <strong>Standard</strong>, dan <strong>Full</strong>.
+            Kamu bisa membaca dokumen aslinya atau menjadikannya titik awal di Wizard dengan 1 klik.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" id="btn-back-to-wizard">Kembali ke Wizard</button>
+        </div>
+      </div>
+
+      <div class="gallery-grid" id="gallery-grid">
+        <!-- Populated dynamically by app.js from WebPlanExamples -->
+      </div>
+    </section>
+
+    <!-- VIEW 3: PANDUAN RINGKAS -->
+    <section id="view-guide" class="view-panel" role="tabpanel" aria-labelledby="tab-guide" hidden>
+      <div class="hero-banner">
+        <div>
+          <span class="hero-eyebrow">Tanpa Istilah Ribet</span>
+          <h1>Panduan Singkat untuk Pemula</h1>
+          <p>
+            Belum pernah membuat website sebelumnya? Cukup pahami 3 hal di bawah ini — sisanya akan dibantu AI langkah demi langkah.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" id="btn-guide-to-wizard">Mulai Isi Wizard</button>
+        </div>
+      </div>
+
+      <div class="guide-grid">
+        <article class="guide-card">
+          <h2>1. Kenapa tidak langsung coding?</h2>
+          <p>
+            Kalau langsung menyuruh AI <em>"buatin web toko"</em>, AI sering mengarang fitur yang tidak dibutuhkan dan menghasilkan desain generik.
+            Dengan perencanaan 5–10 menit di sini, batas fitur (<code>MUST</code> vs <code>NOT NOW</code>) dan tampilan sudah terkunci dulu.
+          </p>
+        </article>
+
+        <article class="guide-card">
+          <h2>2. Apa arti 3 Tier &amp; Mode Cepat?</h2>
+          <ul>
+            <li><strong>Lite (8 dokumen):</strong> Landing page, profil usaha, portofolio. Ada <strong>Mode Cepat ≤10 pertanyaan</strong>.</li>
+            <li><strong>Standard (16 + API kondisional):</strong> Web app dengan login &amp; database.</li>
+            <li><strong>Full (17 dokumen):</strong> E-commerce, SaaS, pembayaran &amp; multi-role.</li>
+          </ul>
+        </article>
+
+        <article class="guide-card">
+          <h2>3. Cara lanjut setelah dari Wizard</h2>
+          <ol style="padding-left:18px;margin:0;display:grid;gap:6px;">
+            <li>Salin <strong>Prompt Mulai di Sini</strong> atau unduh <strong>paket ZIP</strong> di Langkah 5.</li>
+            <li>Tempel ke AI IDE (Antigravity, Cursor, Claude Code, Codex) atau Chat Web (ChatGPT, Claude, Gemini).</li>
+            <li>Jawab pertanyaan singkat AI sampai <code>17-coding-handoff.md</code> jadi dan siap diberikan ke AI Coding Agent.</li>
+          </ol>
+        </article>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <h2 style="margin:0 0 8px;font-family:var(--font-display);font-size:1.2rem;">Dokumen Rujukan di Repository Ini</h2>
+        <p style="margin:0 0 12px;color:var(--muted);font-size:0.92rem;">
+          Semua sumber utama tetap tersimpan rapi di repository (tanpa duplikasi):
+        </p>
+        <div class="action-bar" style="margin-bottom:0;">
+          <a class="btn btn-secondary" href="./03-quick-start/00-MULAI-DI-SINI.md" target="_blank" rel="noopener">00-MULAI-DI-SINI.md</a>
+          <a class="btn btn-secondary" href="./PANDUAN-UNTUK-PEMULA.md" target="_blank" rel="noopener">PANDUAN-UNTUK-PEMULA.md</a>
+          <a class="btn btn-secondary" href="./03-quick-start/06-GLOSARIUM-SINGKAT.md" target="_blank" rel="noopener">Kamus Istilah (Glosarium)</a>
+          <a class="btn btn-secondary" href="./README.md" target="_blank" rel="noopener">README.md</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Web Plan Framework — Pre-Coding Website Planning dalam Bahasa Indonesia • Berjalan 100% statis di browser tanpa backend, login, atau API key.
+  </footer>
+
+  <!-- Modal Pratinjau Dokumen (Template & Contoh) -->
+  <div class="modal-backdrop" id="doc-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="modal-title">Pratinjau Dokumen</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="btn btn-secondary" id="btn-modal-download" hidden>Unduh .md</button>
+          <button type="button" class="btn btn-ghost" id="btn-modal-close" aria-label="Tutup pratinjau">Tutup ✕</button>
+        </div>
+      </div>
+      <div class="modal-tabs" id="modal-tabs" hidden></div>
+      <div class="modal-body">
+        <div class="markdown-preview" id="modal-body-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Kamus Istilah (Single Source of Truth dari 03-quick-start/06-GLOSARIUM-SINGKAT.md) -->
+  <div class="modal-backdrop" id="glossary-modal" role="dialog" aria-modal="true" aria-labelledby="glossary-modal-title" hidden>
+    <div class="modal-panel" style="width:min(720px,100%);">
+      <div class="modal-header">
+        <h2 id="glossary-modal-title">Kamus Istilah Web Plan</h2>
+        <button type="button" class="btn btn-ghost" id="btn-glossary-close" aria-label="Tutup kamus">Tutup ✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="sr-only" for="glossary-search-input">Cari istilah teknis</label>
+        <input type="search" id="glossary-search-input" class="input" placeholder="Cari istilah... (mis. MVP, CTA, API, ERD, Role, Handoff)">
+        <p style="margin:8px 0 0;font-size:0.8rem;color:var(--muted);">
+          Sumber langsung: <code>03-quick-start/06-GLOSARIUM-SINGKAT.md</code>
+        </p>
+        <dl class="glossary-list" id="glossary-list" aria-live="polite"></dl>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ringkasan Khusus Cetak / Simpan PDF -->
+  <section class="print-summary" id="print-summary" aria-hidden="true"></section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./wizard/zip-builder.js"></script>
+  <script src="./wizard/privacy-guard.js"></script>
+  <script src="./wizard/glossary.js"></script>
+  <script src="./wizard/visual-styles.js"></script>
+  <script src="./wizard/completeness-score.js"></script>
+  <script src="./wizard/template-engine.js"></script>
+  <script src="./wizard/examples-gallery.js"></script>
+  <script src="./wizard/app.js"></script>
+</body>
+</html>

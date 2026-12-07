@@ -1,0 +1,42 @@
+name: CI — Web Plan Verification
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Core, Validator & Static Wizard Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Web Plan core & static wizard tests
+        run: |
+          python -B -m unittest discover -s tests -p "test_web_*.py"
+
+      - name: Check static wizard JavaScript syntax
+        run: |
+          for file in wizard/*.js; do
+            node --check "$file"
+          done
+
+      - name: Check relative Markdown links
+        run: |
+          python -B -c "import pathlib, re; root=pathlib.Path('.'); files=['README.md','PANDUAN-UNTUK-PEMULA.md','TUTORIAL.md','03-quick-start/00-MULAI-DI-SINI.md','03-quick-start/00-PROMPT-AUTOPILOT-PEMULA.md','03-quick-start/00-PROMPT-MODE-CHAT-ZIP.md','01-ai-operating-system/AI-INTERVIEW-METHOD.md','01-ai-operating-system/AI-SYSTEM-INSTRUCTIONS.md','02-project-template/00-TIERS-DAN-PETA-DOKUMEN.md','.agents/skills/web-plan/SKILL.md']; broken=[]; [broken.append((f,m)) for f in files for m in re.findall(r'\[[^\]]+\]\(([^)#]+)\)', (root/f).read_text(encoding='utf-8')) if not m.startswith(('http://','https://','mailto:')) and not (root/f).parent.joinpath(m).resolve().exists()]; print('OK' if not broken else f'BROKEN: {broken}'); assert not broken"
