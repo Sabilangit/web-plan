@@ -8,15 +8,17 @@ Dokumen ini bukan ujian dan kamu tidak harus mengisinya sendiri dari atas sampai
 
 AI akan membimbing lewat pertanyaan ringan satu per satu, lalu menerjemahkan jawabanmu menjadi dokumen requirement, alur, desain, arsitektur teknis, hingga paket siap serah (`17-coding-handoff.md`) untuk AI Coding Agent.
 
-> **Cara paling mudah:** Gunakan **Web Plan Studio** (`.\scripts\setup-studio.ps1` lalu `.\scripts\start-studio.ps1`) agar kamu cukup mengobrol dan menyetujui dokumen langsung melalui browser di `localhost` tanpa menyentuh file Markdown atau terminal berulang kali. Baca [docs/STUDIO-GUIDE.md](docs/STUDIO-GUIDE.md) untuk langkah lengkapnya.
+> **Cara paling cepat untuk mulai:**
+> - **Lewat Chat AI / AI IDE (1x copy-paste):** Gunakan satu prompt terpadu di [03-quick-start/00-MULAI-DI-SINI.md](03-quick-start/00-MULAI-DI-SINI.md) — otomatis menanyakan 3–4 pertanyaan penentu tier, mendukung **Mode Cepat (maks. 10 pertanyaan)** untuk landing page, lalu memandu sampai validasi dan handoff.
+> - **Lewat Browser Lokal (Web Plan Studio):** Klik dua kali [Buka-Web-Plan-Studio.bat](Buka-Web-Plan-Studio.bat) (Windows) atau [Buka-Web-Plan-Studio.command](Buka-Web-Plan-Studio.command) (macOS/Linux) agar kamu cukup mengobrol dan menyetujui dokumen langsung di browser tanpa mengetik perintah terminal. Baca [docs/STUDIO-GUIDE.md](docs/STUDIO-GUIDE.md) untuk panduan lengkapnya.
 
 ---
 
 ## Tidak semua website harus isi 17 dokumen
 
-Di awal wawancara, AI akan membantu memilih **Tier Proyek** supaya kamu tidak buang waktu mengisi hal yang tidak perlu:
-- **`Lite`** — Landing page, portofolio, company profile (cukup 8 dokumen inti).
-- **`Standard`** — Web app dengan login & database, dashboard, alat kerja (16 dokumen; API opsional).
+Di awal wawancara, AI akan mengajukan **3–4 pertanyaan sederhana** (perlu login? perlu simpan data? ada pembayaran/multi-role? mau cepat untuk landing page?) supaya kamu otomatis mendapat **Tier Proyek** yang paling hemat:
+- **`Lite`** — Landing page, portofolio, company profile (cukup 8 dokumen inti; tersedia **Mode Cepat maksimal 10 pertanyaan**).
+- **`Standard`** — Web app dengan login & database, dashboard, alat kerja (16 dokumen wajib; `11-api-specification.md` kondisional, cukup dicatat di `15-decision-log.md`).
 - **`Full`** — SaaS, e-commerce, marketplace, banyak integrasi (17 dokumen lengkap).
 
 Lihat contoh hasil jadi lengkap untuk ketiga tier: [examples/kopi-senja/](examples/kopi-senja/README.md) (`Lite`), [examples/kelaskita/](examples/kelaskita/README.md) (`Standard`), dan [examples/belilokal/](examples/belilokal/README.md) (`Full`). Untuk tutorial langkah demi langkah dari awal sampai pindah ke tahap coding, baca [TUTORIAL.md](TUTORIAL.md).

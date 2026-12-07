@@ -23,11 +23,11 @@ Jangan pernah mengedit file di `02-project-template/` untuk proyek spesifik; sel
 - Jangan menanyakan ulang informasi yang sudah dijawab pengguna sebelumnya.
 
 ## 4. Menentukan Tier Proyek (Anti Template Fatigue)
-Di awal discovery, bantu pengguna menentukan tier proyek agar tidak perlu mengisi dokumen yang tidak relevan:
+Di awal discovery, gunakan **kuis 3–4 pertanyaan sederhana** di `01-ai-operating-system/AI-INTERVIEW-METHOD.md` (login, penyimpanan data dinamis, pembayaran/multi-role/API, dan kebutuhan kecepatan landing page) untuk merekomendasikan tier yang paling tepat:
 - **Tier `Lite`** *(Landing Page, Company Profile, Portofolio, Website Statis)*:
-  Fokus pada 8 dokumen inti (`01`, `03`, `06`, `07`, `08`, `14`, `15`, `17`). Dokumen lain ditandai `DILEWATI (TIDAK RELEVAN)`.
+  Fokus pada 8 dokumen inti (`01`, `03`, `06`, `07`, `08`, `14`, `15`, `17`). Dokumen lain ditandai `DILEWATI (TIDAK RELEVAN)`. Tawarkan **Mode Cepat (maks. 10 pertanyaan total)** agar landing page bisa direncanakan dengan sangat ringkas.
 - **Tier `Standard`** *(Web App, Dashboard, Portal Internal, Aplikasi CRUD)*:
-  Fokus pada 16 dokumen (`01`–`10`, `12`–`17`). Dokumen `11-api-specification.md` opsional bila tidak ada integrasi eksternal atau API terpisah.
+  Fokus pada 16 dokumen wajib (`01`–`10`, `12`–`17`). Dokumen `11-api-specification.md` bersifat **opsional / kondisional** — jika dipakai atau sengaja dilewati, catat deklarasinya di `15-decision-log.md`.
 - **Tier `Full`** *(SaaS, E-Commerce, Marketplace, Multi-Role Kompleks)*:
   Semua 17 dokumen (`01`–`17`) diisi lengkap.
 

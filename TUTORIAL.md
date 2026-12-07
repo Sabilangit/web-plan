@@ -77,7 +77,7 @@ Dokumen disusun berurutan dari **paling nonteknis (masalah & ide)** menuju **pal
 4. **Fase Teknis & Keamanan — Menentukan Fondasi Sistem**
    - `09-technical-architecture.md` *(Standard & Full; opsional Lite)* — Perbandingan tech stack, struktur folder kode, dan daftar nama environment variables.
    - `10-database-schema.md` *(Standard & Full)* — Diagram ERD, tabel, tipe kolom, relasi, dan aturan kepemilikan data.
-   - `11-api-specification.md` *(Full; opsional Standard)* — Kontrak endpoint internal, integrasi pihak ketiga, dan format error JSON.
+   - `11-api-specification.md` *(Full; kondisional pada Standard — catat keputusannya di `15-decision-log.md`)* — Kontrak endpoint internal, integrasi pihak ketiga, dan format error JSON.
    - `12-security-specification.md` *(Standard & Full)* — Matriks hak akses per role, autentikasi, validasi input, dan kontrol privasi.
 
 5. **Fase Eksekusi, Kualitas & Handoff Final**
@@ -104,7 +104,7 @@ Kamu punya 2 cara untuk mengisi `00-global-context/`:
 - **Cara manual:** Centang `[x]` langsung di `00-global-context/01-working-preferences.md`, `02-design-preferences.md`, dan `04-anti-patterns.md`.
 
 ### Langkah 3 — Mulai Wawancara Proyek Baru
-1. Copy-paste prompt dari [03-quick-start/02-PROMPT-WAWANCARA-PROYEK.md](03-quick-start/02-PROMPT-WAWANCARA-PROYEK.md) ke chat AI.
+1. **Cara termudah (1 prompt dari awal sampai selesai):** Copy-paste prompt terpadu dari [03-quick-start/00-MULAI-DI-SINI.md](03-quick-start/00-MULAI-DI-SINI.md) ke chat AI — prompt ini otomatis menjalankan kuis 3–4 pertanyaan penentu tier, menawarkan **Mode Cepat (maks. 10 pertanyaan)** untuk landing page (`Lite`), lalu mengarahkan wawancara, validasi, sampai handoff. *(Jika ingin mengontrol tiap tahap secara manual, tetap bisa memakai `02`, `03`, dan `04` satu per satu.)*
 2. AI akan menanyakan ide awal dan membantu menentukan **nama folder** + **Tier Proyek** (`Lite` / `Standard` / `Full`).
 3. AI akan menyalin `02-project-template/` ke `projects/<nama-proyek>/` lalu mewawancarai kamu **1 pertanyaan utama per giliran**.
 4. Kamu cukup jawab dengan bahasa sehari-hari. Kalau bingung, jawab saja `"Belum tahu"` atau `"Minta rekomendasi AI"`.
@@ -224,8 +224,10 @@ A: **TIDAK BOLEH.** Tulis nama variabelnya saja (misal `DATABASE_URL`). Nilai ra
 ## 9. Mode Web Plan Studio (Antarmuka Browser Lokal)
 
 Jika kamu ingin pengalaman wawancara penuh melalui browser tanpa perlu menyalin prompt berulang kali:
-1. Jalankan setup sekali: `.\scripts\setup-studio.ps1` (Windows) atau `./scripts/setup-studio.sh` (macOS/Linux).
-2. Mulai Studio: `.\scripts\start-studio.ps1` (atau `.\.venv\Scripts\python.exe -B -m web_plan_studio start`).
-3. Buka tautan `http://127.0.0.1:8765/?bootstrap=...` di browser, buat proyek, pilih **Connect Existing Agent** atau **Launch Agent**, jawab pertanyaan di Ruang Wawancara, tinjau dokumen, lalu buat paket handoff terverifikasi.
+1. **Paling mudah (1x double-click — otomatis setup jika pertama kali):**
+   - **Windows:** klik dua kali [Buka-Web-Plan-Studio.bat](Buka-Web-Plan-Studio.bat)
+   - **macOS / Linux:** klik dua kali [Buka-Web-Plan-Studio.command](Buka-Web-Plan-Studio.command) atau jalankan `./scripts/start-studio.sh`
+2. *(Alternatif terminal)* Jalankan `.\scripts\setup-studio.ps1` lalu `.\scripts\start-studio.ps1` (Windows) atau `./scripts/setup-studio.sh` lalu `./scripts/start-studio.sh` (macOS/Linux).
+3. Buka tautan `http://127.0.0.1:8765/?bootstrap=...` di browser, buat proyek, pilih **Mode Mandiri** atau hubungkan AI agent (**Connect** / **Launch**), jawab pertanyaan di Ruang Wawancara, tinjau dokumen, lalu buat paket handoff terverifikasi.
 
 Panduan lengkap tersedia di [docs/STUDIO-GUIDE.md](docs/STUDIO-GUIDE.md) dan [docs/AGENT-INTEGRATION.md](docs/AGENT-INTEGRATION.md).

@@ -40,12 +40,12 @@ Untuk review advisory yang dapat ditindaklanjuti, gunakan [09-PROMPT-REVIEW-BERB
 
 ## Prosedur 6 Langkah
 
-### Langkah 1 — Tentukan Nama & Tier Proyek
-Gali ide awal pengguna dalam 1–2 giliran, lalu rekomendasikan **Tier Proyek** yang paling hemat dan tepat:
+### Langkah 1 — Tentukan Nama & Tier Proyek (3–4 Pertanyaan Sederhana)
+Gali ide awal pengguna lalu ajukan **3–4 pertanyaan singkat** (perlu login/akun? perlu simpan data dinamis? ada pembayaran online/multi-role/integrasi API penting? dan jika landing page, apakah ingin **Mode Cepat maks. 10 pertanyaan**?) untuk merekomendasikan **Tier Proyek** yang paling hemat dan tepat:
 - **`Lite`** *(Landing page, portofolio, company profile, web statis)*:
-  Wajib 8 dokumen: `01-project-brief.md`, `03-user-personas.md`, `06-visual-direction.md`, `07-page-specification.md`, `08-design-system.md`, `14-acceptance-criteria.md`, `15-decision-log.md`, `17-coding-handoff.md`. Tandai 9 dokumen lain sebagai `DILEWATI (TIDAK RELEVAN)`.
+  Wajib 8 dokumen: `01-project-brief.md`, `03-user-personas.md`, `06-visual-direction.md`, `07-page-specification.md`, `08-design-system.md`, `14-acceptance-criteria.md`, `15-decision-log.md`, `17-coding-handoff.md`. Tandai 9 dokumen lain sebagai `DILEWATI (TIDAK RELEVAN)`. Tawarkan **Mode Cepat (maks. 10 pertanyaan total)** sesuai `01-ai-operating-system/AI-INTERVIEW-METHOD.md`.
 - **`Standard`** *(Web app dengan login & database, dashboard, portal internal)*:
-  Wajib 16 dokumen (`01`–`10`, `12`–`17`); `11-api-specification.md` opsional jika tanpa integrasi eksternal/API terpisah.
+  Wajib 16 dokumen (`01`–`10`, `12`–`17`); `11-api-specification.md` bersifat **opsional / kondisional** (catat keputusannya di `15-decision-log.md`).
 - **`Full`** *(SaaS, e-commerce, marketplace, multi-role & payment/integrasi kompleks)*:
   Semua 17 dokumen (`01`–`17`) diisi lengkap.
 

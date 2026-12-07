@@ -3,7 +3,7 @@
 > **Kapan pakai prompt ini?**
 > Gunakan prompt ini jika kamu menggunakan **ChatGPT Web, Claude Web, atau Gemini Web** dengan cara meng-upload seluruh repository ini sebagai file **ZIP** (bukan dibuka langsung di IDE seperti Antigravity, Cursor, atau Claude Code).
 >
-> Jika kamu membuka repository ini langsung di AI IDE, cukup gunakan [02-PROMPT-WAWANCARA-PROYEK.md](02-PROMPT-WAWANCARA-PROYEK.md) karena AI sudah membaca `AGENTS.md` / `CLAUDE.md` secara otomatis.
+> **Tip:** Untuk satu prompt terpadu yang langsung jalan di AI IDE maupun Chat Web (termasuk kuis 3–4 pertanyaan penentu tier & **Mode Cepat maks. 10 pertanyaan** untuk landing page), kamu juga bisa memakai [00-MULAI-DI-SINI.md](00-MULAI-DI-SINI.md).
 
 ---
 
@@ -25,7 +25,7 @@ Sebelum mulai bertanya:
    - `00-global-context/`
    - `02-project-template/00-TIERS-DAN-PETA-DOKUMEN.md`
 2. Ikuti seluruh aturan kerja, standar 5 status dokumen (`BELUM DIISI`, `SEDANG DIBAHAS`, `MENUNGGU PERSETUJUAN`, `DISETUJUI`, `DILEWATI (TIDAK RELEVAN)`), dan ritme wawancara dari `01-ai-operating-system/`.
-3. Laporkan singkat hasil audit struktur dan langsung ajukan **pertanyaan pertama** untuk memahami ide website saya serta menentukan tier proyek (`Lite` / `Standard` / `Full`).
+3. Laporkan singkat hasil audit struktur dan langsung mulai dengan **3–4 pertanyaan sederhana penentu tier** (login, simpan data dinamis, pembayaran/multi-role/API, dan opsi **Mode Cepat maks. 10 pertanyaan** jika ini landing page `Lite`) untuk merekomendasikan tier proyek (`Lite` / `Standard` / `Full`).
 
 ## Langkah 2 — Wawancara & Pengisian Bertahap
 - Gunakan bahasa Indonesia sehari-hari dan ajukan 1 pertanyaan utama per giliran (atau sesuai preferensi di `00-global-context/01-working-preferences.md`).

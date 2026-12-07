@@ -1,133 +1,116 @@
-# Web Plan — AI Website Planning Framework (Guided Edition)
+# Web Plan — Rencanakan Website dengan AI Sebelum Mulai Coding
 
-Framework dokumentasi **khusus tahap perencanaan (*pre-coding planning*)** sebelum kamu menyerahkan proyek website atau web app ke **AI Coding Agent** (seperti Antigravity, Cursor, Claude Code, Codex, atau GitHub Copilot).
+Framework perencanaan website/web app **berbahasa Indonesia** untuk **pemula maupun developer** sebelum menyerahkan proyek ke AI Coding Agent (Antigravity, Cursor, Claude Code, Codex, atau GitHub Copilot).
 
-Dirancang ramah untuk **pemula maupun developer** agar AI tidak langsung asal coding, tidak mengarang fitur, dan tidak menghasilkan desain generik.
-
-> **Fokus Repository Ini:** `Planning Only` — Kamu cukup bercerita dengan bahasa sehari-hari, AI membimbing lewat wawancara bertahap, lalu menghasilkan paket spesifikasi konsisten (`01`–`16`) + satu file master handoff (`17-coding-handoff.md`) yang siap diberikan ke AI Coding Agent.
->
-> **Baru pertama kali mampir?** Baca **[TUTORIAL.md](TUTORIAL.md)** untuk panduan lengkap, atau **[PANDUAN-UNTUK-PEMULA.md](PANDUAN-UNTUK-PEMULA.md)** jika kamu belum terbiasa dengan istilah software.
+> **Fokus Repository Ini:** `Planning Only` — Kamu cukup bercerita dengan bahasa sehari-hari, AI memandu lewat wawancara singkat, lalu menghasilkan spesifikasi konsisten dan satu file master **`17-coding-handoff.md`** yang siap diserahkan ke AI Coding Agent.
 
 ---
 
-## Mulai dalam 1 Menit
+## Kenapa Pakai Web Plan?
 
-### Opsi A — Web Plan Studio (Antarmuka Browser Lokal — Paling Mudah untuk Pemula)
-Web Plan kini menyediakan **Web Plan Studio**, antarmuka web lokal (`localhost`) dengan wawancara interaktif, deteksi AI agent otomatis (`Connect Mode` via MCP maupun `Launch Mode`), pratinjau dokumen per tahap, persetujuan eksplisit, dan pembuatan paket handoff terverifikasi langsung dari browser.
+- **AI tidak mengarang fitur:** Ruang lingkup versi pertama (`MUST`) dan yang ditunda (`NOT NOW`) terkunci sebelum satu baris kode pun ditulis.
+- **Tampilan tidak generik:** Arah visual, token warna/tipografi, dan daftar `anti-patterns` dirumuskan jelas sejak awal.
+- **Ramah pemula:** Tanpa istilah teknis yang membingungkan — selalu ada pilihan konkret + opsi *"Belum tahu, minta rekomendasi AI"*.
+- **Cepat sesuai skala:** 3–4 pertanyaan sederhana otomatis memilihkan paket paling ringkas (`Lite`, `Standard`, atau `Full`), lengkap dengan **Mode Cepat (maks. 10 pertanyaan)** khusus landing page.
 
-1. Siapkan Studio sekali saja:
-   - Windows (PowerShell): `.\scripts\setup-studio.ps1`
-   - macOS / Linux: `./scripts/setup-studio.sh`
-2. Jalankan Studio:
-   - Windows (PowerShell): `.\scripts\start-studio.ps1`
-   - Atau langsung: `.\.venv\Scripts\python.exe -B -m web_plan_studio start`
-3. Buka tautan `http://127.0.0.1:8765/?bootstrap=...` di browser, buat proyek baru, pilih AI agent, lalu jawab pertanyaan satu per satu.
+---
 
-> Baca panduan lengkap Studio di **[docs/STUDIO-GUIDE.md](docs/STUDIO-GUIDE.md)**, integrasi agent di **[docs/AGENT-INTEGRATION.md](docs/AGENT-INTEGRATION.md)**, model keamanan di **[docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md)**, setup developer di **[docs/DEVELOPER-SETUP.md](docs/DEVELOPER-SETUP.md)**, serta solusi kendala di **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)**.
+## Contoh Hasil Nyata
 
-### Opsi B — Langsung di AI IDE / Browser Statis (Tanpa Menjalankan Server)
+Lihat seperti apa dokumen akhir yang akan kamu dapatkan di folder `examples/`:
 
-Tidak perlu membaca semua folder atau mengerti istilah coding. Cukup ikuti **3 langkah** ini:
+| Contoh Proyek | Tier | Cocok Untuk | Isi Paket yang Dihasilkan |
+|---|---|---|---|
+| **[Kedai Kopi Senja](examples/kopi-senja/README.md)** | `Lite` | Landing page / profil usaha | 8 dokumen inti: brief, persona, arah visual, daftar seksi, design system (`#FAF6F0`, `Fraunces`), kriteria uji, handoff |
+| **[KelasKita](examples/kelaskita/README.md)** | `Standard` | Web app login & database | 16 dokumen wajib + `11-api-specification.md` (kondisional): PRD, user flow, ERD, keamanan role, roadmap, handoff |
+| **[BeliLokal](examples/belilokal/README.md)** | `Full` | E-commerce / SaaS kompleks | 17 dokumen lengkap: multi-role, katalog, checkout, webhook pembayaran, keamanan RBAC, handoff |
 
-1. **Paling gampang:** Buka (double-click) file **[mulai.html](mulai.html)** di browser kamu untuk memilih jenis web dan langsung menyalin prompt otomatis — *atau* langsung copy-paste prompt di bawah.
-2. *(Opsional)* Punya screenshot website yang kamu suka? Taruh gambarnya di folder **[references/](references/README.md)** (atau langsung upload ke chat AI).
-3. **Paste prompt ke AI** (di Antigravity, Cursor, Claude Code, atau upload ZIP repo ini ke ChatGPT / Claude / Gemini Web) lalu jawab pertanyaan AI satu per satu seperti mengobrol biasa:
+<details>
+<summary><strong>Cuplikan hasil nyata dari <code>examples/kopi-senja/17-coding-handoff.md</code></strong></summary>
 
 ```markdown
-Halo! Saya masih pemula dan ingin merencanakan website pakai framework Web Plan di repository ini.
-Jalankan semuanya secara Auto-Pilot: tanya saya 1 pertanyaan mudah per giliran (dengan pilihan A/B/C + opsi "Belum tahu"), buatkan dokumen proyek di `projects/`, jalankan validasi otomatis, sampai jadi file final `17-coding-handoff.md`. Jangan menulis kode aplikasi dan hindari istilah teknis.
+## 3. Ruang Lingkup Versi Pertama (Scope Lock)
+### Wajib Dibangun (MUST)
+- Single-page `/` berisi Topbar, Hero, Daftar Menu ber-tab (`Kopi`, `Non-Kopi`, `Camilan`),
+  Cerita & Fasilitas, Lokasi + link Google Maps, CTA WhatsApp pesan otomatis, dan Footer.
+### Sengaja Ditunda (NOT NOW — JANGAN DIBANGUN)
+- Keranjang belanja & checkout online, login member, admin dashboard / CMS.
 
-Ide awal saya: [ceritakan singkat, misal: website usaha laundry / toko kue / aplikasi catatan stok]
+## 4. Arahan Visual & Anti-Patterns
+- Konsep: Warm Editorial Roastery — Latar `#FAF6F0`, Teks `#231815`, Primary CTA `#9A3412`.
+- Tipografi: Heading `Fraunces`, Body `Plus Jakarta Sans`.
+- Anti-Patterns: Jangan pakai menu gambar JPG, jangan pakai gradient neon.
 ```
 
-3. **Jawab pertanyaan AI satu per satu seperti mengobrol biasa.** Jika bingung, cukup jawab *"Belum tahu, pilihkan yang terbaik"*.
-
-*(Untuk mode lengkap atau lihat contoh prompt lain, buka [03-quick-start/00-PROMPT-AUTOPILOT-PEMULA.md](03-quick-start/00-PROMPT-AUTOPILOT-PEMULA.md)).*
+</details>
 
 ---
 
-## Kenapa Butuh Perencanaan Sebelum AI Coding?
+## Mulai dalam 3 Langkah
 
-- **Mencegah AI asal mengarang:** Fitur `MUST` dan `NOT NOW` terkunci sejak awal.
-- **Tampilan tidak generik:** Ada preferensi desain global, arah visual, design tokens, dan daftar `anti-patterns`.
-- **Tidak bikin pemula pusing:** Semua pertanyaan pakai bahasa sehari-hari, opsi checkbox, serta pilihan *"Belum tahu / Minta rekomendasi AI"*.
-- **Fleksibel sesuai skala web:** Tersedia **3 Tier Proyek** (`Lite`, `Standard`, `Full`) biar bikin landing page nggak perlu isi skema database atau API.
-- **Plug-and-play lintas AI IDE & Agent Skill:** Dilengkapi [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), [.cursor/rules/web-plan.mdc](.cursor/rules/web-plan.mdc), [.github/copilot-instructions.md](.github/copilot-instructions.md), serta Agent Skill siap pasang di [.agents/skills/web-plan/SKILL.md](.agents/skills/web-plan/SKILL.md).
+> **Paling gampang (tanpa instalasi, siap GitHub Pages):** Buka **[index.html](index.html)** *(atau jalankan `python -m http.server 8000` lalu buka `http://localhost:8000`)* untuk memakai **Web Plan Wizard** — form bertahap berbahasa sehari-hari dengan kuis tier otomatis, galeri 3 contoh nyata, live preview gaya visual, skor kelengkapan rencana, prompt siap salin, serta unduhan paket Markdown/ZIP langsung dari `02-project-template/`.
 
----
+1. **Buka repo ini di AI favoritmu (atau mulai dari Web Plan Wizard di [index.html](index.html))**
+   - **AI IDE** *(Antigravity, Cursor, Claude Code, Codex, Copilot)*: klik **Use this template** atau `git clone`, lalu buka foldernya.
+   - **Chat Web** *(ChatGPT, Claude, Gemini)*: unduh repo ini sebagai **ZIP** (*Code → Download ZIP*) lalu unggah ke chat.
+   - *(Opsional)* Punya screenshot desain yang disukai? Taruh di folder **[references/](references/README.md)** atau unggah langsung ke chat.
 
-## Alur Kerja
+2. **Salin 1 prompt dari [03-quick-start/00-MULAI-DI-SINI.md](03-quick-start/00-MULAI-DI-SINI.md)** *(atau langsung pakai versi ringkas di bawah)*:
 
-```mermaid
-flowchart LR
-    A[1. Isi Preferensi Global<br/>00-global-context] --> B[2. Pilih Tier & Wawancara<br/>Lite / Standard / Full]
-    B --> C[3. AI Susun Dokumen<br/>projects/nama-proyek]
-    C --> D[4. Validasi Konsistensi<br/>Cross-Check Dokumen]
-    D --> E[5. Kunci 17-coding-handoff.md<br/>Salin ke Repo Coding]
+```markdown
+Halo! Saya ingin merencanakan website pakai framework Web Plan di repository ini.
+Baca AGENTS.md, 01-ai-operating-system/, 00-global-context/, dan 02-project-template/00-TIERS-DAN-PETA-DOKUMEN.md.
+Jalankan alur lengkap dari wawancara, validasi, sampai 17-coding-handoff.md tanpa menulis kode aplikasi:
+1. Mulai dengan 3–4 pertanyaan sederhana untuk merekomendasikan Tier (Lite / Standard / Full).
+2. Jika cocok untuk landing page / profil usaha (Lite), tawarkan Mode Cepat (maks. 10 pertanyaan total).
+3. Ajukan 1 pertanyaan mudah per giliran dengan pilihan A/B/C + opsi "Belum tahu / Minta rekomendasi AI".
+4. Minta persetujuan eksplisit saya sebelum menandai dokumen DISETUJUI, lalu lanjutkan validasi silang sampai 17-coding-handoff.md siap pakai.
+
+Ide awal saya: [tulis 1–2 kalimat singkat di sini]
 ```
 
----
-
-## 3 Tier Proyek (Anti *Template Fatigue*)
-
-Lihat detail matriks di [02-project-template/00-TIERS-DAN-PETA-DOKUMEN.md](02-project-template/00-TIERS-DAN-PETA-DOKUMEN.md).
-
-| Tier | Cocok Untuk | Dokumen Wajib | Contoh Terisi |
-|---|---|---|---|
-| **Lite** | Landing page, company profile, portofolio, web statis | 8 dokumen inti (`01`, `03`, `06`, `07`, `08`, `14`, `15`, `17`) | [examples/kopi-senja/](examples/kopi-senja/README.md) |
-| **Standard** | Web app dengan login & DB, dashboard, portal internal | 16 dokumen (`11-api-specification.md` opsional) | [examples/kelaskita/](examples/kelaskita/README.md) |
-| **Full** | SaaS, e-commerce, marketplace, multi-role & integrasi kompleks | 17 dokumen lengkap | [examples/belilokal/](examples/belilokal/README.md) |
+3. **Jawab pertanyaan AI satu per satu sampai `17-coding-handoff.md` jadi**
+   - Jika bingung, cukup balas *"Belum tahu, pilihkan yang paling aman dan sederhana"*.
+   - Setelah selesai, salin folder proyekmu (terutama `17-coding-handoff.md`) ke repo coding baru dan serahkan ke AI Coding Agent.
 
 ---
 
-## Struktur Repository
+## Rekomendasi Tier Otomatis (3–4 Pertanyaan Sederhana)
 
-```text
-.
-├── README.md                        # Ringkasan & pintu masuk repository
-├── mulai.html                       # Halaman interaktif 1-file untuk pemula (double-click di browser)
-├── TUTORIAL.md                      # Tutorial lengkap end-to-end (IDE, ZIP, simulasi chat, transisi ke repo coding)
-├── PANDUAN-UNTUK-PEMULA.md          # Panduan konsep & istilah untuk pengguna non-teknis
-├── AGENTS.md                        # Instruksi otomatis untuk Antigravity, Codex, dll.
-├── CLAUDE.md                        # Instruksi otomatis untuk Claude Code
-├── .cursor/rules/web-plan.mdc       # Cursor Rule modern (alwaysApply: true)
-├── .github/copilot-instructions.md  # Instruksi otomatis untuk GitHub Copilot
-├── .agents/skills/web-plan/SKILL.md # Agent Skill siap pasang (Antigravity, Codex, Claude, dll.)
-├── 00-global-context/               # Preferensi kerja, selera desain & anti-patterns (isi sekali)
-├── 01-ai-operating-system/          # Aturan main AI Planning Agent & metode wawancara
-├── 02-project-template/             # Master template 17 dokumen + progress tracker
-├── 03-quick-start/                  # Kumpulan prompt siap pakai (00–05) + glosarium (06)
-├── references/                      # Tempat menaruh screenshot / gambar inspirasi desain
-├── scripts/                         # Script helper inisialisasi proyek baru (PS1 & Bash)
-├── projects/                        # Tempat menyimpan proyek perencanaan aktif kamu
-└── examples/
-    ├── kopi-senja/                  # Contoh proyek lengkap Tier Lite (8 dokumen aktif)
-    ├── kelaskita/                   # Contoh proyek lengkap Tier Standard (17 dokumen aktif)
-    └── belilokal/                   # Contoh proyek lengkap Tier Full (e-commerce + webhook + RBAC)
-```
+AI otomatis menanyakan 4 hal sederhana ini di awal agar kamu tidak mengisi dokumen yang tidak perlu:
+
+| Pertanyaan Sederhana | Jika "Tidak" | Jika "Ya" |
+|---|---|---|
+| 1. Apakah pengunjung perlu **login / akun**? | Cenderung `Lite` | `Standard` atau `Full` |
+| 2. Apakah web perlu **menyimpan & mengolah data dinamis**? | Cenderung `Lite` | `Standard` atau `Full` |
+| 3. Apakah ada **pembayaran online, multi-role kompleks, atau integrasi API penting**? | `Standard` *(jika #1/#2 Ya)* | **`Full`** |
+| 4. Apakah ini **landing page / profil usaha / portofolio** yang mau cepat selesai? | `Lite` Normal | **`Lite` — Mode Cepat (≤10 pertanyaan)** |
+
+| Tier | Dokumen Wajib | Contoh |
+|---|---|---|
+| **Lite** *(+ Mode Cepat ≤10 pertanyaan)* | 8 dokumen inti (`01`, `03`, `06`, `07`, `08`, `14`, `15`, `17`) | [kopi-senja](examples/kopi-senja/README.md) |
+| **Standard** | 16 dokumen (`11-api-specification.md` kondisional — catat di `15-decision-log.md`) | [kelaskita](examples/kelaskita/README.md) |
+| **Full** | 17 dokumen lengkap (`01`–`17`) | [belilokal](examples/belilokal/README.md) |
+
+Lihat matriks lengkapnya di [02-project-template/00-TIERS-DAN-PETA-DOKUMEN.md](02-project-template/00-TIERS-DAN-PETA-DOKUMEN.md).
 
 ---
 
-## Cara Mulai Cepat
+## Cara Pakai Lain & Panduan Lanjutan
 
-> Untuk panduan rinci lengkap dengan simulasi percakapan dan cara memindahkan dokumen ke repo coding, baca **[TUTORIAL.md](TUTORIAL.md)**.
+- **Web Plan Wizard Statis (Siap GitHub Pages — tanpa backend/login/API key):** Buka **[index.html](index.html)** (atau **[mulai.html](mulai.html)** yang otomatis mengarah ke sana) untuk kuis tier, form bertahap, galeri 3 contoh, preview gaya visual, skor kelengkapan, dan unduh Markdown/ZIP.
+- **Antarmuka Browser Lokal (Web Plan Studio):** Klik dua kali **[Buka-Web-Plan-Studio.bat](Buka-Web-Plan-Studio.bat)** (Windows) atau **[Buka-Web-Plan-Studio.command](Buka-Web-Plan-Studio.command)** (macOS/Linux) untuk wawancara visual dengan AI agent, pratinjau dokumen/Mermaid, galeri contoh, dan ekspor ZIP terverifikasi. Panduan lengkap: [docs/STUDIO-GUIDE.md](docs/STUDIO-GUIDE.md).
+- **Panduan Belajar & Kamus:** [PANDUAN-UNTUK-PEMULA.md](PANDUAN-UNTUK-PEMULA.md) • [TUTORIAL.md](TUTORIAL.md) • [03-quick-start/06-GLOSARIUM-SINGKAT.md](03-quick-start/06-GLOSARIUM-SINGKAT.md).
+- **Pasang sebagai Agent Skill Global:** Jalankan `.\scripts\install-skill.ps1 -Target antigravity` (Windows) atau `./scripts/install-skill.sh antigravity` (macOS/Linux) — mendukung `antigravity`, `claude`, `cursor`, `all`. Lihat juga [03-quick-start/07-PERSIAPAN-SKILL-CODING.md](03-quick-start/07-PERSIAPAN-SKILL-CODING.md).
+- **Revisi Rencana di Tengah Jalan:** Gunakan [03-quick-start/05-PROMPT-REVISI-PERUBAHAN.md](03-quick-start/05-PROMPT-REVISI-PERUBAHAN.md).
 
-### Opsi 1 — Pakai di AI IDE (Direkomendasikan)
-Cocok untuk **Antigravity, Cursor, Claude Code, Codex, Windsurf, atau GitHub Copilot**:
-1. Klik **Use this template** (atau `git clone` repository ini) dan buka foldernya di AI IDE kamu.
-2. *(Opsional, cukup sekali)* Isi preferensi global dibantu AI lewat [03-quick-start/01-PROMPT-SETUP-PREFERENSI-GLOBAL.md](03-quick-start/01-PROMPT-SETUP-PREFERENSI-GLOBAL.md) (atau centang manual di `00-global-context/`).
-3. *(Opsional)* Buat folder proyek baru lewat script `.\scripts\new-project.ps1 -Name nama-proyek -Tier Standard` (Windows) atau `./scripts/new-project.sh nama-proyek Standard` (macOS/Linux), atau biarkan AI menyalinnya otomatis saat wawancara.
-4. Mulai proyek baru dengan copy-paste [03-quick-start/02-PROMPT-WAWANCARA-PROYEK.md](03-quick-start/02-PROMPT-WAWANCARA-PROYEK.md).
-5. Setelah dokumen wajib selesai, jalankan [03-quick-start/03-PROMPT-VALIDASI-DOKUMEN.md](03-quick-start/03-PROMPT-VALIDASI-DOKUMEN.md) untuk audit konsistensi.
-   Untuk review advisory yang menunjuk bukti, gunakan [03-quick-start/09-PROMPT-REVIEW-BERBUKTI.md](03-quick-start/09-PROMPT-REVIEW-BERBUKTI.md).
-6. Kunci spesifikasi dengan [03-quick-start/04-PROMPT-HANDOFF-CODING.md](03-quick-start/04-PROMPT-HANDOFF-CODING.md) untuk membuat `17-coding-handoff.md`.
-7. Setelah pengguna menyetujui dokumen dan approval proyek tercatat, buat paket folder handoff terverifikasi dengan perintah di bawah. Periksa paket tersebut sebelum menyerahkannya ke AI Coding Agent.
+<details>
+<summary><strong>CLI Validator, Readiness & Paket Handoff Terverifikasi (Untuk Pengguna Lanjutan)</strong></summary>
 
-### Paket Handoff Folder (Opsional)
-
-CLI menyediakan preflight dan salinan folder lokal. Perintah ini tidak mengedit proyek sumber, Git index, remote, atau aturan ignore. Handoff hanya dapat dibuat jika readiness `READY` dan approval masih `CURRENT`; pengguna harus mengonfirmasi operasi tersebut.
+CLI menyediakan pemeriksaan read-only dan pembuatan paket handoff lokal dengan manifest SHA-256 (membutuhkan readiness `READY`, approval `CURRENT`, dan konfirmasi eksplisit pengguna; manifest bukan tanda tangan digital dan tidak membuktikan perilaku AI Coding Agent eksternal):
 
 ```powershell
+python -B scripts/web-plan.py init nama-proyek --tier Lite
 python -B scripts/web-plan.py validate projects/nama-proyek
 python -B scripts/web-plan.py traceability projects/nama-proyek
 python -B scripts/web-plan.py status projects/nama-proyek
@@ -135,35 +118,41 @@ python -B scripts/web-plan.py handoff projects/nama-proyek ..\nama-proyek-handof
 python -B scripts/web-plan.py verify-handoff ..\nama-proyek-handoff --source projects/nama-proyek
 ```
 
-Paket memuat dokumen tier yang disetujui, tracker progress, file `assets/`, traceability graph jika tersedia, README, dan manifest SHA-256. `.web-plan.json`, identitas approval, Git, cache, report, backup, dan `references/` tidak disalin. Pemeriksaan hash memastikan isi paket cocok dengan manifest; opsi `--source` juga memeriksa fingerprint dan readiness sumber saat ini. Pemeriksaan ini tidak membuktikan perilaku AI Coding Agent eksternal.
+Baca panduan lengkap CLI di [03-quick-start/08-PANDUAN-VALIDATOR.md](03-quick-start/08-PANDUAN-VALIDATOR.md) dan prompt review berbukti di [03-quick-start/09-PROMPT-REVIEW-BERBUKTI.md](03-quick-start/09-PROMPT-REVIEW-BERBUKTI.md).
 
-Manifest SHA-256 bukan tanda tangan digital: ia mendeteksi perubahan yang tidak cocok dengan manifest, tetapi tidak membuktikan siapa yang membuat atau mengubah paket.
+</details>
 
-### Opsi 2 — Pakai di ChatGPT / Claude / Gemini Web (Mode ZIP)
-1. Unduh repository ini sebagai **ZIP** (*Code → Download ZIP*).
-2. Upload ZIP ke chat AI dan copy-paste prompt dari [03-quick-start/00-PROMPT-MODE-CHAT-ZIP.md](03-quick-start/00-PROMPT-MODE-CHAT-ZIP.md).
+<details>
+<summary><strong>Struktur Repository Lengkap</strong></summary>
 
-### Opsi 3 — Pasang Sebagai Agent Skill Global (Direkomendasikan untuk Pemakaian Berulang)
-Jika ingin memakai metode perencanaan **Web Plan** di workspace mana pun tanpa harus clone ulang repository:
-- Jalankan script installer satu perintah:
-  - Windows (PowerShell): `.\scripts\install-skill.ps1 -Target antigravity` *(opsi: `antigravity`, `claude`, `cursor`, `all`)*
-  - macOS / Linux: `./scripts/install-skill.sh antigravity`
-- Atau salin manual folder [.agents/skills/web-plan/](.agents/skills/web-plan/SKILL.md) ke direktori global skills agent kamu.
-- Untuk daftar **skill peningkat kualitas coding** yang sebaiknya disiapkan sebelum mulai ngoding, baca [03-quick-start/07-PERSIAPAN-SKILL-CODING.md](03-quick-start/07-PERSIAPAN-SKILL-CODING.md).
+```text
+.
+├── README.md                        # Ringkasan & 3 langkah mulai
+├── index.html & wizard/             # Web Plan Wizard statis (siap GitHub Pages, tanpa backend/API key)
+├── mulai.html                       # Pengalihan kompatibilitas ke Web Plan Wizard (index.html)
+├── Buka-Web-Plan-Studio.bat/.command# Launcher 1-klik Web Plan Studio (Windows/macOS/Linux)
+├── PANDUAN-UNTUK-PEMULA.md          # Penjelasan ramah non-teknis
+├── TUTORIAL.md                      # Tutorial end-to-end (IDE, ZIP, Studio, transisi ke coding)
+├── AGENTS.md / CLAUDE.md            # Instruksi otomatis untuk AI IDE (juga .cursor/ & .github/)
+├── .agents/skills/web-plan/SKILL.md # Agent Skill siap pasang lintas workspace
+├── 00-global-context/               # Preferensi kerja, selera desain & anti-patterns (isi sekali)
+├── 01-ai-operating-system/          # Aturan kerja AI, metode wawancara, kuis tier & Mode Cepat
+├── 02-project-template/             # Master template 17 dokumen + progress tracker (single source of truth)
+├── 03-quick-start/                  # Prompt mulai di sini (00-MULAI-DI-SINI.md), prompt tahap 00–09 & glosarium
+├── examples/                        # 3 contoh lengkap: kopi-senja (Lite), kelaskita (Standard), belilokal (Full)
+├── projects/                        # Folder proyek perencanaan aktif kamu
+├── references/                      # Screenshot / gambar inspirasi desain
+├── scripts/                         # CLI web-plan.py, validator, installer skill & script Studio
+├── web_plan_studio/ & studio-ui/    # Aplikasi browser lokal Web Plan Studio
+├── docs/ & schemas/ & tests/        # Dokumentasi Studio/keamanan, schema metadata & test otomatis
+```
 
-### Jika Ide Berubah di Tengah Jalan
-Gunakan [03-quick-start/05-PROMPT-REVISI-PERUBAHAN.md](03-quick-start/05-PROMPT-REVISI-PERUBAHAN.md) agar AI menganalisis dampak ke seluruh dokumen, mencatat di `16-change-log.md`, dan menyinkronkan ulang `17-coding-handoff.md`.
+</details>
 
 ---
 
-## Standar Status Dokumen
+## Standar Status & Aturan Keamanan
 
-`BELUM DIISI` → `SEDANG DIBAHAS` → `MENUNGGU PERSETUJUAN` → `DISETUJUI` *(atau `DILEWATI (TIDAK RELEVAN)` untuk dokumen di luar tier proyek)*.
-
-## Aturan Keamanan
-- **Jangan pernah** menuliskan password, API key, secret token, atau data pribadi nyata di file mana pun di repository ini.
-- Gunakan placeholder nama variabel saja (misal `DATABASE_URL`, `SESSION_SECRET`).
-
-## Kontribusi & Lisensi
-Ingin menambah studi kasus domain lain atau menyempurnakan template? Baca [CONTRIBUTING.md](CONTRIBUTING.md).
-Dirilis dengan lisensi [MIT](LICENSE).
+- **5 Status Baku:** `BELUM DIISI` → `SEDANG DIBAHAS` → `MENUNGGU PERSETUJUAN` → `DISETUJUI` *(atau `DILEWATI (TIDAK RELEVAN)`)*.
+- **Tanpa Rahasia:** Jangan pernah menuliskan password, API key, secret token, atau data pribadi nyata di file mana pun. Gunakan nama variabel placeholder saja (misal `DATABASE_URL`).
+- **Kontribusi & Lisensi:** Baca [CONTRIBUTING.md](CONTRIBUTING.md) • Lisensi [MIT](LICENSE).
