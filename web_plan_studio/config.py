@@ -13,6 +13,7 @@ class StudioConfig:
     workspace_root: Path | None = None
     handoff_root: Path | None = None
     references_root: Path | None = None
+    global_context_root: Path | None = None
     data_dir: Path | None = None
     host: str = "127.0.0.1"
     port: int = 8765
@@ -43,6 +44,11 @@ class StudioConfig:
             self.references_root = (self.repo_root / "references").resolve()
         else:
             self.references_root = Path(self.references_root).resolve()
+
+        if self.global_context_root is None:
+            self.global_context_root = (self.repo_root / "00-global-context").resolve()
+        else:
+            self.global_context_root = Path(self.global_context_root).resolve()
 
         if self.data_dir is None:
             self.data_dir = (self.repo_root / ".web-plan-studio").resolve()

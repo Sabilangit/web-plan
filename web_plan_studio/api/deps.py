@@ -13,6 +13,7 @@ from ..config import StudioConfig
 from ..core_adapter import CoreAdapter
 from ..database import StudioDatabase
 from ..document_engine import DocumentEngine
+from ..global_context_manager import GlobalContextManager
 from ..mcp_server import McpServerHandler
 from ..orchestrator import InterviewOrchestrator
 from ..references_manager import ReferencesManager
@@ -28,6 +29,7 @@ class StudioServices:
     sessions: SessionManager
     docs: DocumentEngine
     references: ReferencesManager
+    global_context: GlobalContextManager
     orchestrator: InterviewOrchestrator
     tools: AgentToolService
     mcp: McpServerHandler

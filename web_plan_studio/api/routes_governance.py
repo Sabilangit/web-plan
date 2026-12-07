@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import io
+import zipfile
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 
 from ..core_adapter import CoreAdapterError
 from ..document_engine import DocumentPolicyError
@@ -20,6 +23,7 @@ from ..models import (
 )
 from ..security import (
     StudioSecurityError,
+    safe_resolve_within,
     validate_handoff_folder_name,
     validate_project_slug,
 )
@@ -285,3 +289,85 @@ def verify_handoff(
         )
     except (StudioSecurityError, CoreAdapterError) as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@router.get("/handoff/download")
+def download_handoff_zip(
+    slug: str,
+    destination_name: str = Query(...),
+    services: StudioServices = Depends(require_human_auth),
+) -> Response:
+    _get_project(services, slug)
+    try:
+        dest_name = validate_handoff_folder_name(destination_name)
+        destination = safe_resolve_within(services.core.handoff_root, dest_name)
+        if not destination.is_dir():
+            raise HTTPException(
+                status_code=404,
+                detail=f"Folder handoff '{dest_name}' belum dibuat. Buat paket handoff terlebih dahulu.",
+            )
+        # Only export verified handoff packages
+        services.core.verify_handoff(destination, source_project=None)
+    except HTTPException:
+        raise
+    except (StudioSecurityError, CoreAdapterError) as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for path in sorted(destination.rglob("*")):
+            if path.is_symlink() or not path.is_file():
+                continue
+            rel = path.relative_to(destination).as_posix()
+            zf.write(path, arcname=f"{dest_name}/{rel}")
+
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{dest_name}.zip"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.get("/handoff/kickoff-prompt")
+def get_handoff_kickoff_prompt(
+    slug: str,
+    destination_name: str = Query(default=""),
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    project, root = _get_project(services, slug)
+    dest_name = destination_name.strip() or f"{slug}-handoff"
+    try:
+        dest_name = validate_handoff_folder_name(dest_name)
+    except StudioSecurityError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+    handoff_dir = services.core.handoff_root / dest_name
+    handoff_exists = handoff_dir.is_dir()
+    handoff_doc = root / "17-coding-handoff.md"
+    has_handoff_doc = handoff_doc.is_file()
+
+    prompt = (
+        f"Halo! Saya sudah menyiapkan paket spesifikasi lengkap proyek **{project['display_name']}** "
+        f"(Paket Tier `{project['tier']}`) menggunakan framework Web Plan.\n\n"
+        f"Silakan baca dan ikuti dokumen master **`17-coding-handoff.md`** "
+        f"(dan seluruh dokumen pendukung di dalam paket `{dest_name}/`) sebagai satu-satunya sumber kebenaran.\n\n"
+        "Aturan kerja tahap coding:\n"
+        "1. Mulai dengan membaca `17-coding-handoff.md` terlebih dahulu, lalu konfirmasi pemahaman arsitektur, "
+        "ruang lingkup MUST vs NOT NOW, dan design system sebelum menulis kode.\n"
+        "2. Jangan menambah fitur di luar ruang lingkup yang sudah disetujui dan jangan mengabaikan daftar anti-patterns.\n"
+        "3. Bangun bertahap mengikuti roadmap & acceptance criteria (`14-acceptance-criteria.md`), "
+        "serta verifikasi setiap tahap dengan test sebelum lanjut ke tahap berikutnya.\n"
+        "4. Jika menemukan detail yang belum tertulis atau konflik antar dokumen, tanyakan ke saya dulu sebelum menebak."
+    )
+    return {
+        "project": slug,
+        "display_name": project["display_name"],
+        "tier": project["tier"],
+        "destination_name": dest_name,
+        "handoff_exists": handoff_exists,
+        "has_handoff_doc": has_handoff_doc,
+        "prompt": prompt,
+    }

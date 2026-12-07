@@ -17,6 +17,7 @@ from ..config import StudioConfig
 from ..core_adapter import CoreAdapter
 from ..database import StudioDatabase
 from ..document_engine import DocumentEngine
+from ..global_context_manager import GlobalContextManager
 from ..mcp_server import McpServerHandler
 from ..orchestrator import InterviewOrchestrator
 from ..references_manager import ReferencesManager
@@ -30,6 +31,7 @@ from ..session_manager import SessionManager
 from .deps import StudioServices
 from .routes_agents import router as agents_router
 from .routes_bridge import router as bridge_router
+from .routes_global_context import router as global_context_router
 from .routes_governance import router as governance_router
 from .routes_projects import router as projects_router
 from .routes_references import router as references_router
@@ -52,12 +54,22 @@ def create_app(
     docs = DocumentEngine(core, sessions)
     assert cfg.references_root is not None
     assert cfg.workspace_root is not None
+    assert cfg.global_context_root is not None
     references = ReferencesManager(
         cfg.references_root,
         cfg.workspace_root,
+        db=db,
         max_upload_bytes=cfg.max_upload_bytes,
     )
-    orchestrator = InterviewOrchestrator(cfg.repo_root, core, sessions, docs, references=references)
+    global_context = GlobalContextManager(cfg.global_context_root)
+    orchestrator = InterviewOrchestrator(
+        cfg.repo_root,
+        core,
+        sessions,
+        docs,
+        references=references,
+        global_context_root=cfg.global_context_root,
+    )
     tools = AgentToolService(
         core=core,
         sessions=sessions,
@@ -76,6 +88,7 @@ def create_app(
         sessions=sessions,
         docs=docs,
         references=references,
+        global_context=global_context,
         orchestrator=orchestrator,
         tools=tools,
         mcp=mcp,
@@ -143,6 +156,7 @@ def create_app(
         return response
 
     app.include_router(system_router)
+    app.include_router(global_context_router)
     app.include_router(projects_router)
     app.include_router(references_router)
     app.include_router(sessions_router)

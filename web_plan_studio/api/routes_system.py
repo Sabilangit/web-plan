@@ -74,8 +74,3 @@ def system_info(services: StudioServices = Depends(require_human_auth)) -> dict[
         "test_agent_enabled": services.config.enable_test_agent,
         "agents": agents,
     }
-
-
-@router.get("/global-context")
-def get_global_context(services: StudioServices = Depends(require_human_auth)) -> dict[str, object]:
-    return services.orchestrator.read_global_context()

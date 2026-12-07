@@ -242,6 +242,37 @@ class StudioBeginnerEndToEndTests(unittest.TestCase):
         self.assertEqual(cli_proc.returncode, 0, cli_proc.stderr)
         self.assertIn("Handoff verification: passed", cli_proc.stdout)
 
+        # 16. Verify Handoff ZIP download and 1-click kickoff prompt endpoints
+        import io
+        import zipfile
+
+        zip_res = self.client.get(
+            "/api/projects/kue-harmoni/handoff/download?destination_name=kue-harmoni-out",
+            headers=h,
+        )
+        self.assertEqual(zip_res.status_code, 200, zip_res.text)
+        self.assertEqual(zip_res.headers.get("content-type"), "application/zip")
+        with zipfile.ZipFile(io.BytesIO(zip_res.content), "r") as zf:
+            names = zf.namelist()
+            self.assertIn("kue-harmoni-out/17-coding-handoff.md", names)
+            self.assertIn("kue-harmoni-out/handoff-manifest.json", names)
+
+        missing_zip = self.client.get(
+            "/api/projects/kue-harmoni/handoff/download?destination_name=does-not-exist",
+            headers=h,
+        )
+        self.assertEqual(missing_zip.status_code, 404)
+
+        prompt_res = self.client.get(
+            "/api/projects/kue-harmoni/handoff/kickoff-prompt?destination_name=kue-harmoni-out",
+            headers=h,
+        )
+        self.assertEqual(prompt_res.status_code, 200, prompt_res.text)
+        prompt_data = prompt_res.json()
+        self.assertTrue(prompt_data["handoff_exists"])
+        self.assertIn("17-coding-handoff.md", prompt_data["prompt"])
+        self.assertIn("Kue Harmoni", prompt_data["prompt"])
+
 
 if __name__ == "__main__":
     unittest.main()

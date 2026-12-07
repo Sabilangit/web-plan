@@ -153,7 +153,28 @@ class StudioReferencesTests(unittest.TestCase):
         self.assertEqual(up_proj.json()["item"]["relative_path"], f"projects/{slug}/references/menu-kopi.png")
         self.assertTrue((self.cfg.workspace_root / slug / "references" / "menu-kopi.png").is_file())
 
-        # Verify AI orchestrator context & system prompt expose both global and project references
+        # Save per-image notes for both global and project references
+        note_res = self.client.put(
+            "/api/references/file/global/palet-global.png/note",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "liked": "Warna krem hangat dan tombol kontras",
+                "avoid": "Animasi terlalu ramai",
+                "notes": "Cocok untuk bagian hero",
+            },
+        )
+        self.assertEqual(note_res.status_code, 200, note_res.text)
+        self.assertEqual(note_res.json()["note"]["liked"], "Warna krem hangat dan tombol kontras")
+
+        # Secret inside note is rejected
+        bad_note = self.client.put(
+            "/api/references/file/global/palet-global.png/note",
+            headers={"X-CSRF-Token": csrf},
+            json={"liked": "ghp_1234567890abcdefghijklmnopqrstuvwxyz1234"},
+        )
+        self.assertEqual(bad_note.status_code, 400)
+
+        # Verify AI orchestrator context & system prompt expose both global and project references + notes
         services = self.app.state.services
         ctx = services.orchestrator.build_project_context_for_agent(session_id)
         self.assertIn("references/palet-global.png", ctx["references"]["global_files"])
@@ -161,6 +182,8 @@ class StudioReferencesTests(unittest.TestCase):
 
         sys_prompt = services.orchestrator.build_agent_system_prompt(session_id)
         self.assertIn("references/palet-global.png", sys_prompt)
+        self.assertIn("Warna krem hangat dan tombol kontras", sys_prompt)
+        self.assertIn("Animasi terlalu ramai", sys_prompt)
         self.assertIn(f"projects/{slug}/references/menu-kopi.png", sys_prompt)
 
     def test_rejects_unsafe_extensions_spoofed_magic_bytes_and_traversal(self) -> None:

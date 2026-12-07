@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 MIGRATION_V1_SQL = """
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -150,6 +150,19 @@ CREATE INDEX IF NOT EXISTS idx_decisions_project ON project_decisions(project_id
 CREATE INDEX IF NOT EXISTS idx_snapshots_project_doc ON document_snapshots(project_id, relative_path, created_at DESC);
 """
 
+MIGRATION_V2_SQL = """
+CREATE TABLE IF NOT EXISTS reference_notes (
+    scope TEXT NOT NULL CHECK(scope IN ('global', 'project')),
+    project_slug TEXT NOT NULL DEFAULT '',
+    filename TEXT NOT NULL,
+    liked TEXT NOT NULL DEFAULT '',
+    avoid TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (scope, project_slug, filename)
+);
+"""
+
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
@@ -192,15 +205,17 @@ class StudioDatabase:
     def initialize(self) -> None:
         with self.connection() as conn:
             conn.executescript(MIGRATION_V1_SQL)
-            row = conn.execute(
-                "SELECT version FROM schema_migrations WHERE version = ?",
-                (SCHEMA_VERSION,),
-            ).fetchone()
-            if row is None:
-                conn.execute(
-                    "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)",
-                    (SCHEMA_VERSION, utc_now_iso()),
-                )
+            conn.executescript(MIGRATION_V2_SQL)
+            for ver in (1, SCHEMA_VERSION):
+                row = conn.execute(
+                    "SELECT version FROM schema_migrations WHERE version = ?",
+                    (ver,),
+                ).fetchone()
+                if row is None:
+                    conn.execute(
+                        "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)",
+                        (ver, utc_now_iso()),
+                    )
 
     def current_schema_version(self) -> int:
         with self.connection() as conn:

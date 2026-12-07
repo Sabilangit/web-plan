@@ -10,10 +10,12 @@ from pathlib import Path
 from typing import Any, Literal, Optional
 from urllib.parse import quote
 
+from .database import StudioDatabase, utc_now_iso
 from .security import (
     WINDOWS_RESERVED_NAMES,
     StudioSecurityError,
     check_no_reparse_ancestors,
+    detect_high_confidence_secrets,
     safe_resolve_within,
     validate_project_slug,
 )
@@ -77,11 +79,105 @@ class ReferencesManager:
         references_root: Path,
         workspace_root: Path,
         *,
+        db: Optional[StudioDatabase] = None,
         max_upload_bytes: int = 10 * 1024 * 1024,
     ) -> None:
         self.references_root = Path(references_root).resolve()
         self.workspace_root = Path(workspace_root).resolve()
+        self.db = db
         self.max_upload_bytes = max_upload_bytes
+
+    def _load_notes_map(
+        self,
+        scope: ReferenceScope,
+        project_slug: Optional[str] = None,
+    ) -> dict[str, dict[str, str]]:
+        if self.db is None:
+            return {}
+        slug_key = project_slug if scope == "project" and project_slug else ""
+        with self.db.connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT filename, liked, avoid, notes, updated_at
+                FROM reference_notes
+                WHERE scope = ? AND project_slug = ?
+                """,
+                (scope, slug_key),
+            ).fetchall()
+        return {
+            row["filename"]: {
+                "liked": row["liked"],
+                "avoid": row["avoid"],
+                "notes": row["notes"],
+                "updated_at": row["updated_at"],
+            }
+            for row in rows
+        }
+
+    def upsert_reference_note(
+        self,
+        scope: ReferenceScope,
+        filename: str,
+        *,
+        liked: str = "",
+        avoid: str = "",
+        notes: str = "",
+        project_slug: Optional[str] = None,
+    ) -> dict[str, Any]:
+        # Verify the target reference file actually exists and is safe
+        target, _ = self.get_reference_file(scope, filename, project_slug=project_slug)
+        combined = "\n".join((liked, avoid, notes))
+        secret_hits = detect_high_confidence_secrets(combined)
+        if secret_hits:
+            raise StudioSecurityError(
+                f"Terdeteksi potensi credential/secret ({', '.join(secret_hits)}) di catatan referensi."
+            )
+        clean_liked = liked.strip()[:500]
+        clean_avoid = avoid.strip()[:500]
+        clean_notes = notes.strip()[:1000]
+        now = utc_now_iso()
+        slug_key = project_slug if scope == "project" and project_slug else ""
+        if self.db is not None:
+            with self.db.connection() as conn:
+                conn.execute(
+                    """
+                    INSERT INTO reference_notes (scope, project_slug, filename, liked, avoid, notes, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(scope, project_slug, filename)
+                    DO UPDATE SET
+                        liked = excluded.liked,
+                        avoid = excluded.avoid,
+                        notes = excluded.notes,
+                        updated_at = excluded.updated_at
+                    """,
+                    (scope, slug_key, target.name, clean_liked, clean_avoid, clean_notes, now),
+                )
+        return {
+            "filename": target.name,
+            "scope": scope,
+            "project_slug": project_slug if scope == "project" else None,
+            "note": {
+                "liked": clean_liked,
+                "avoid": clean_avoid,
+                "notes": clean_notes,
+                "updated_at": now,
+            },
+        }
+
+    def _delete_note(
+        self,
+        scope: ReferenceScope,
+        filename: str,
+        project_slug: Optional[str] = None,
+    ) -> None:
+        if self.db is None:
+            return
+        slug_key = project_slug if scope == "project" and project_slug else ""
+        with self.db.connection() as conn:
+            conn.execute(
+                "DELETE FROM reference_notes WHERE scope = ? AND project_slug = ? AND filename = ?",
+                (scope, slug_key, filename),
+            )
 
     def resolve_scope_dir(
         self,
@@ -119,6 +215,7 @@ class ReferencesManager:
         scope: ReferenceScope,
         display_prefix: str,
         project_slug: Optional[str],
+        note: Optional[dict[str, str]] = None,
     ) -> dict[str, Any]:
         ext = file_path.suffix.lower()
         mime_type, is_image = ALLOWED_REFERENCE_TYPES[ext]
@@ -136,6 +233,7 @@ class ReferencesManager:
             "is_image": is_image,
             "modified_at": mtime_iso,
             "preview_url": preview_url,
+            "note": note or {"liked": "", "avoid": "", "notes": "", "updated_at": ""},
         }
 
     def list_references(
@@ -144,6 +242,7 @@ class ReferencesManager:
         project_slug: Optional[str] = None,
     ) -> dict[str, Any]:
         ref_dir, display_prefix = self.resolve_scope_dir(scope, project_slug, create_if_missing=False)
+        notes_map = self._load_notes_map(scope, project_slug)
         items: list[dict[str, Any]] = []
         if ref_dir.is_dir():
             for entry in sorted(ref_dir.iterdir(), key=lambda p: p.stat().st_mtime if p.exists() else 0, reverse=True):
@@ -153,7 +252,15 @@ class ReferencesManager:
                     continue
                 if entry.suffix.lower() not in ALLOWED_REFERENCE_TYPES:
                     continue
-                items.append(self._entry_dict(entry, scope, display_prefix, project_slug))
+                items.append(
+                    self._entry_dict(
+                        entry,
+                        scope,
+                        display_prefix,
+                        project_slug,
+                        note=notes_map.get(entry.name),
+                    )
+                )
 
         return {
             "scope": scope,
@@ -173,10 +280,22 @@ class ReferencesManager:
                 project_items = self.list_references("project", project_slug)["items"]
             except StudioSecurityError:
                 project_items = []
+        annotated: list[dict[str, Any]] = []
+        for item in global_list["items"] + project_items:
+            note = item.get("note") or {}
+            annotated.append(
+                {
+                    "relative_path": item["relative_path"],
+                    "liked": note.get("liked", ""),
+                    "avoid": note.get("avoid", ""),
+                    "notes": note.get("notes", ""),
+                }
+            )
         return {
             "global_folder": global_list["folder_relative"],
             "global_files": [item["relative_path"] for item in global_list["items"]],
             "project_files": [item["relative_path"] for item in project_items],
+            "annotated_items": annotated,
         }
 
     def save_reference(
@@ -247,4 +366,5 @@ class ReferencesManager:
     ) -> dict[str, Any]:
         target, _ = self.get_reference_file(scope, filename, project_slug=project_slug)
         target.unlink()
+        self._delete_note(scope, target.name, project_slug=project_slug)
         return {"deleted": True, "filename": filename, "scope": scope}

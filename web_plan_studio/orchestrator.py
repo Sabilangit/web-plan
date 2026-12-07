@@ -41,12 +41,18 @@ class InterviewOrchestrator:
         sessions: SessionManager,
         docs: DocumentEngine,
         references: Optional[ReferencesManager] = None,
+        global_context_root: Optional[Path] = None,
     ) -> None:
         self.repo_root = Path(repo_root).resolve()
         self.core = core
         self.sessions = sessions
         self.docs = docs
         self.references = references
+        self.global_context_root = (
+            Path(global_context_root).resolve()
+            if global_context_root is not None
+            else (self.repo_root / "00-global-context").resolve()
+        )
 
     def recommend_tier(self, idea_text: str) -> TierRecommendationResponse:
         text = (idea_text or "").lower()
@@ -127,7 +133,7 @@ class InterviewOrchestrator:
         )
 
     def read_global_context(self) -> dict[str, Any]:
-        gc_dir = self.repo_root / "00-global-context"
+        gc_dir = self.global_context_root
         files = [
             "01-working-preferences.md",
             "02-design-preferences.md",
@@ -247,12 +253,23 @@ class InterviewOrchestrator:
             for item in ctx["answered_history"][-12:]
         )
         refs_info = ctx.get("references") or {}
-        ref_files = list(refs_info.get("global_files") or []) + list(refs_info.get("project_files") or [])
+        annotated_refs = list(refs_info.get("annotated_items") or [])
+        ref_lines: list[str] = []
+        for item in annotated_refs[:20]:
+            parts: list[str] = []
+            if item.get("liked"):
+                parts.append(f"Disukai: {item['liked']}")
+            if item.get("avoid"):
+                parts.append(f"Hindari: {item['avoid']}")
+            if item.get("notes"):
+                parts.append(f"Catatan: {item['notes']}")
+            suffix = f" ({'; '.join(parts)})" if parts else ""
+            ref_lines.append(f"- {item['relative_path']}{suffix}")
         ref_section = (
             "\nFILE REFERENSI DESAIN PENGGUNA (LIHAT JIKA RELEVAN DENGAN VISUAL):\n"
-            + "\n".join(f"- {path}" for path in ref_files[:20])
+            + "\n".join(ref_lines)
             + "\n"
-            if ref_files
+            if ref_lines
             else ""
         )
         return (

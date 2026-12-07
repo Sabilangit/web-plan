@@ -24,10 +24,12 @@ def make_studio_env(
     workspace_root = tmp / "projects"
     handoff_root = tmp / "handoffs"
     references_root = tmp / "references"
+    global_context_root = tmp / "00-global-context"
     data_dir = tmp / "studio_data"
     workspace_root.mkdir(parents=True, exist_ok=True)
     handoff_root.mkdir(parents=True, exist_ok=True)
     references_root.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(REPO_ROOT / "00-global-context", global_context_root)
     data_dir.mkdir(parents=True, exist_ok=True)
 
     token = "test-studio-secret-token-123456"
@@ -36,6 +38,7 @@ def make_studio_env(
         workspace_root=workspace_root,
         handoff_root=handoff_root,
         references_root=references_root,
+        global_context_root=global_context_root,
         data_dir=data_dir,
         host="127.0.0.1",
         port=8765,

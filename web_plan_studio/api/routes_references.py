@@ -7,12 +7,20 @@ from urllib.parse import unquote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 from ..references_manager import ReferenceScope
 from ..security import StudioSecurityError
 from .deps import StudioServices, require_human_auth
 
 router = APIRouter(prefix="/api/references", tags=["references"])
+
+
+class ReferenceNoteRequest(BaseModel):
+    liked: str = ""
+    avoid: str = ""
+    notes: str = ""
+    project_slug: Optional[str] = None
 
 
 @router.get("")
@@ -83,6 +91,29 @@ def get_reference_file(
                 "Content-Disposition": f'{disposition}; filename="{target.name}"',
                 "X-Content-Type-Options": "nosniff",
             },
+        )
+    except StudioSecurityError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.put("/file/{scope}/{filename}/note")
+def save_reference_note(
+    scope: ReferenceScope,
+    filename: str,
+    body: ReferenceNoteRequest,
+    project_slug: Optional[str] = Query(default=None),
+    services: StudioServices = Depends(require_human_auth),
+) -> dict:
+    try:
+        return services.references.upsert_reference_note(
+            scope=scope,
+            filename=filename,
+            liked=body.liked,
+            avoid=body.avoid,
+            notes=body.notes,
+            project_slug=body.project_slug or project_slug,
         )
     except StudioSecurityError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
