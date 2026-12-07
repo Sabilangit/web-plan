@@ -8,7 +8,13 @@
   "use strict";
 
   const STORAGE_KEY = "web_plan_wizard_draft_v1";
+  const THEME_KEY = "web_plan_wizard_theme_v1";
   const TOTAL_STEPS = 5;
+
+  const SVG_ARROW_RIGHT = `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>`;
+  const SVG_CHEVRON_UP = `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>`;
+  const SVG_CHEVRON_DOWN = `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>`;
+  const SVG_CLOSE = `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>`;
 
   const STEP_TITLES = {
     1: "Skala & Tier Proyek",
@@ -267,7 +273,10 @@
     if (prevBtn) prevBtn.disabled = clamped === 1;
     if (nextBtn) {
       nextBtn.hidden = clamped === TOTAL_STEPS;
-      nextBtn.textContent = clamped === TOTAL_STEPS - 1 ? "Lihat Hasil & Unduh →" : "Lanjut →";
+      nextBtn.innerHTML =
+        clamped === TOTAL_STEPS - 1
+          ? `Lihat Hasil &amp; Unduh ${SVG_ARROW_RIGHT}`
+          : `Lanjut ${SVG_ARROW_RIGHT}`;
     }
 
     if (clamped === 4) {
@@ -400,9 +409,9 @@
               <span>${escapeHtml(page)}</span>
             </span>
             <div class="section-order-btns">
-              <button type="button" class="mini-link-btn" data-sec-move="up" data-sec-idx="${idx}" ${idx === 0 ? "disabled" : ""} aria-label="Geser ${escapeHtml(page)} ke atas">↑</button>
-              <button type="button" class="mini-link-btn" data-sec-move="down" data-sec-idx="${idx}" ${idx === pages.length - 1 ? "disabled" : ""} aria-label="Geser ${escapeHtml(page)} ke bawah">↓</button>
-              <button type="button" class="mini-link-btn" data-sec-remove="${idx}" aria-label="Hapus ${escapeHtml(page)}">✕</button>
+              <button type="button" class="mini-link-btn" data-sec-move="up" data-sec-idx="${idx}" ${idx === 0 ? "disabled" : ""} aria-label="Geser ${escapeHtml(page)} ke atas">${SVG_CHEVRON_UP}</button>
+              <button type="button" class="mini-link-btn" data-sec-move="down" data-sec-idx="${idx}" ${idx === pages.length - 1 ? "disabled" : ""} aria-label="Geser ${escapeHtml(page)} ke bawah">${SVG_CHEVRON_DOWN}</button>
+              <button type="button" class="mini-link-btn" data-sec-remove="${idx}" aria-label="Hapus ${escapeHtml(page)}">${SVG_CLOSE}</button>
             </div>
           </li>
         `
@@ -554,6 +563,8 @@
     if (val) val.textContent = String(result.total);
     if (level) level.textContent = `${result.level} (${result.total}/100)`;
     if (summary) summary.textContent = result.summary;
+
+    updateHeroArtifact(result);
 
     if (breakdown) {
       breakdown.innerHTML = result.items
@@ -856,6 +867,76 @@
     }
   }
 
+  function applyTheme(theme) {
+    const resolved = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", resolved);
+    const moon = $("#icon-theme-moon");
+    const sun = $("#icon-theme-sun");
+    if (moon) moon.hidden = resolved === "dark";
+    if (sun) sun.hidden = resolved !== "dark";
+    try {
+      localStorage.setItem(THEME_KEY, resolved);
+    } catch (_e) {}
+  }
+
+  function initTheme() {
+    let saved = "";
+    try {
+      saved = localStorage.getItem(THEME_KEY) || "";
+    } catch (_e) {}
+    if (!saved && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      saved = "dark";
+    }
+    applyTheme(saved || "light");
+  }
+
+  function updateHeroArtifact(scoreResult) {
+    const nameEl = $("#hero-artifact-name");
+    const tierEl = $("#hero-artifact-tier");
+    const docsEl = $("#hero-artifact-docs");
+    const scoreEl = $("#hero-artifact-score");
+    const styleEl = $("#hero-artifact-style");
+    const swatchesEl = $("#hero-artifact-swatches");
+    if (!nameEl) return;
+
+    const cleanName =
+      state.projectName && !/belum tahu/i.test(state.projectName)
+        ? state.projectName.trim()
+        : "Proyek Website Baru";
+    nameEl.textContent = cleanName;
+
+    const tier = state.tier || "Lite";
+    if (tierEl) {
+      tierEl.className = `tier-badge ${tier.toLowerCase()}`;
+      tierEl.textContent = tier === "Lite" && state.fastMode ? "Lite • Cepat" : tier;
+    }
+    if (docsEl) {
+      docsEl.textContent =
+        tier === "Lite"
+          ? "8 dokumen inti"
+          : tier === "Standard"
+          ? state.needsApiIntegration === "ya"
+            ? "17 dokumen aktif"
+            : "16 dokumen wajib"
+          : "17 dokumen lengkap";
+    }
+    if (scoreEl && scoreResult) {
+      scoreEl.textContent = `${scoreResult.total} / 100`;
+    }
+
+    const preset = window.WebPlanStyles ? window.WebPlanStyles.getStyleById(state.visualStyleId) : null;
+    if (styleEl) {
+      styleEl.textContent = preset ? `Gaya: ${preset.name}` : "Gaya: Rekomendasi AI";
+    }
+    if (swatchesEl) {
+      swatchesEl.innerHTML = preset
+        ? [preset.tokens.bg, preset.tokens.text, preset.tokens.primary]
+            .map((hex) => `<span class="swatch-dot" style="background:${hex}" title="${hex}"></span>`)
+            .join("")
+        : "";
+    }
+  }
+
   async function copyShareLink() {
     if (window.WebPlanPrivacy) {
       const scan = window.WebPlanPrivacy.scanState(state);
@@ -1036,6 +1117,13 @@
 
     const galleryShortcut = $("#btn-open-gallery-shortcut");
     if (galleryShortcut) galleryShortcut.addEventListener("click", () => switchView("gallery"));
+    const themeToggle = $("#btn-theme-toggle");
+    if (themeToggle) {
+      themeToggle.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+    }
     const backWiz = $("#btn-back-to-wizard");
     if (backWiz) backWiz.addEventListener("click", () => switchView("wizard"));
     const guideWiz = $("#btn-guide-to-wizard");
@@ -1402,6 +1490,7 @@
   }
 
   function init() {
+    initTheme();
     syncFormInputsFromState();
     renderVisualStyles();
     renderGallery();

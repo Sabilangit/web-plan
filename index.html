@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Web Plan Wizard — Rencanakan Website dengan AI Sebelum Coding</title>
   <meta name="description" content="Wizard statis berbahasa Indonesia untuk merencanakan website & web app sebelum AI coding. Tanpa backend, tanpa login, tanpa API key.">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23B44318'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='700' fill='%23FFFFFF'%3EW%3C/text%3E%3C/svg%3E">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230F172A'/%3E%3Cstop offset='100%25' stop-color='%230D9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M19 18h19l8 8v20H19V18z' fill='none' stroke='%23FFFFFF' stroke-width='3.8' stroke-linejoin='round'/%3E%3Cpath d='M38 18v8h8M26 32h13M26 39h8' fill='none' stroke='%23FFFFFF' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./wizard/styles.css">
 </head>
 <body>
@@ -17,27 +19,44 @@
   <header class="site-header">
     <div class="header-inner">
       <a href="#wizard" class="brand-lockup" id="brand-home-link">
-        <span class="brand-mark" aria-hidden="true">W</span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 3h9l5 5v13H6z"></path>
+            <path d="M15 3v5h5"></path>
+            <path d="M10 13h6"></path>
+            <path d="M10 17h4"></path>
+          </svg>
+        </span>
         <span>
-          <span class="brand-title">Web Plan Wizard</span>
-          <span class="brand-sub">Perencanaan Website Sebelum AI Coding</span>
+          <span class="brand-title">Web Plan</span>
+          <span class="brand-sub">Studio Perencanaan Sebelum AI Coding</span>
         </span>
       </a>
 
       <nav class="main-nav" role="tablist" aria-label="Navigasi utama Web Plan">
         <button type="button" class="nav-tab" role="tab" id="tab-wizard" aria-selected="true" aria-controls="view-wizard" data-view="wizard">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
           Wizard
         </button>
         <button type="button" class="nav-tab" role="tab" id="tab-gallery" aria-selected="false" aria-controls="view-gallery" data-view="gallery">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
           Galeri 3 Contoh
         </button>
         <button type="button" class="nav-tab" role="tab" id="tab-guide" aria-selected="false" aria-controls="view-guide" data-view="guide">
-          Panduan Ringkas
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+          Panduan
         </button>
       </nav>
 
       <div class="header-meta">
-        <button type="button" class="mini-link-btn" id="btn-open-glossary" aria-haspopup="dialog">Kamus Istilah</button>
+        <button type="button" class="icon-btn" id="btn-open-glossary" aria-haspopup="dialog">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          Kamus
+        </button>
+        <button type="button" class="icon-btn" id="btn-theme-toggle" aria-label="Ganti tema gelap atau terang" title="Ganti tema">
+          <svg class="icon icon-sm" id="icon-theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+          <svg class="icon icon-sm" id="icon-theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+        </button>
         <span class="draft-pill" id="draft-status-pill" aria-live="polite">Draft tersimpan otomatis</span>
       </div>
     </div>
@@ -46,19 +65,45 @@
   <main id="main-content" class="container">
     <!-- VIEW 1: WIZARD PERENCANAAN -->
     <section id="view-wizard" class="view-panel" role="tabpanel" aria-labelledby="tab-wizard">
-      <div class="hero-banner">
+      <div class="hero-banner hero-enter">
         <div>
           <span class="hero-eyebrow">100% Statis • Tanpa Login • Tanpa API Key</span>
-          <h1>Susun rencana websitemu dalam 5 langkah santai.</h1>
+          <h1>Susun blueprint websitemu sebelum AI menulis satu baris kode.</h1>
           <p>
-            Jawab dengan bahasa sehari-hari (boleh klik <strong>"Belum tahu, minta rekomendasi AI"</strong> kapan saja).
-            Hasilnya langsung berupa <strong>prompt siap salin</strong> dan <strong>paket dokumen Markdown/ZIP</strong> dari template asli repository ini.
+            Ceritakan ide dengan bahasa sehari-hari — cukup klik <strong>"Belum tahu, minta rekomendasi AI"</strong> kapan saja.
+            Hasilnya langsung berupa <strong>prompt siap salin</strong> dan <strong>paket dokumen Markdown/ZIP</strong> dari template asli repository.
           </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#step-list" id="btn-hero-start">
+              Mulai Rencanakan
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+            </a>
+            <button type="button" class="btn btn-secondary" id="btn-open-gallery-shortcut">
+              Lihat 3 Contoh Hasil
+            </button>
+          </div>
         </div>
-        <div class="hero-actions">
-          <button type="button" class="btn btn-secondary" id="btn-open-gallery-shortcut">
-            Lihat 3 Contoh Hasil
-          </button>
+
+        <div class="hero-artifact" aria-label="Ringkasan langsung paket blueprint proyekmu">
+          <div class="artifact-head">
+            <span class="artifact-file"><span class="artifact-dot" aria-hidden="true"></span>17-coding-handoff.md</span>
+            <span class="tier-badge lite" id="hero-artifact-tier">Lite</span>
+          </div>
+          <p class="artifact-title" id="hero-artifact-name">Proyek Website Baru</p>
+          <div class="artifact-stats">
+            <div class="artifact-stat">
+              <span class="artifact-stat-label">Dokumen Aktif</span>
+              <span class="artifact-stat-val" id="hero-artifact-docs">8 dokumen inti</span>
+            </div>
+            <div class="artifact-stat">
+              <span class="artifact-stat-label">Kelengkapan</span>
+              <span class="artifact-stat-val" id="hero-artifact-score">0 / 100</span>
+            </div>
+          </div>
+          <div class="artifact-footer">
+            <span id="hero-artifact-style">Gaya: Hangat &amp; Artisan</span>
+            <span class="token-swatches" id="hero-artifact-swatches" aria-hidden="true"></span>
+          </div>
         </div>
       </div>
 
@@ -401,8 +446,14 @@
 
             <!-- Navigasi Langkah -->
             <div class="step-footer">
-              <button type="button" class="btn btn-secondary" id="btn-prev-step">← Sebelumnya</button>
-              <button type="button" class="btn btn-primary" id="btn-next-step">Lanjut →</button>
+              <button type="button" class="btn btn-secondary" id="btn-prev-step">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
+                Sebelumnya
+              </button>
+              <button type="button" class="btn btn-primary" id="btn-next-step">
+                Lanjut
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+              </button>
             </div>
           </div>
         </div>
@@ -444,7 +495,7 @@
 
     <!-- VIEW 2: GALERI 3 CONTOH NYATA -->
     <section id="view-gallery" class="view-panel" role="tabpanel" aria-labelledby="tab-gallery" hidden>
-      <div class="hero-banner">
+      <div class="hero-banner hero-banner-simple hero-enter">
         <div>
           <span class="hero-eyebrow">Dibaca langsung dari folder <code>examples/</code></span>
           <h1>Galeri 3 Contoh Paket Rencana Nyata</h1>
@@ -465,7 +516,7 @@
 
     <!-- VIEW 3: PANDUAN RINGKAS -->
     <section id="view-guide" class="view-panel" role="tabpanel" aria-labelledby="tab-guide" hidden>
-      <div class="hero-banner">
+      <div class="hero-banner hero-banner-simple hero-enter">
         <div>
           <span class="hero-eyebrow">Tanpa Istilah Ribet</span>
           <h1>Panduan Singkat untuk Pemula</h1>
@@ -532,7 +583,10 @@
         <h2 id="modal-title">Pratinjau Dokumen</h2>
         <div style="display:flex;gap:8px;align-items:center;">
           <button type="button" class="btn btn-secondary" id="btn-modal-download" hidden>Unduh .md</button>
-          <button type="button" class="btn btn-ghost" id="btn-modal-close" aria-label="Tutup pratinjau">Tutup ✕</button>
+          <button type="button" class="btn btn-ghost" id="btn-modal-close" aria-label="Tutup pratinjau">
+            Tutup
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
         </div>
       </div>
       <div class="modal-tabs" id="modal-tabs" hidden></div>
@@ -547,7 +601,10 @@
     <div class="modal-panel" style="width:min(720px,100%);">
       <div class="modal-header">
         <h2 id="glossary-modal-title">Kamus Istilah Web Plan</h2>
-        <button type="button" class="btn btn-ghost" id="btn-glossary-close" aria-label="Tutup kamus">Tutup ✕</button>
+        <button type="button" class="btn btn-ghost" id="btn-glossary-close" aria-label="Tutup kamus">
+          Tutup
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
       </div>
       <div class="modal-body">
         <label class="sr-only" for="glossary-search-input">Cari istilah teknis</label>
