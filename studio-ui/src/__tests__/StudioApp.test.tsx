@@ -11,6 +11,7 @@ import { ReviewApprovalPage } from "../pages/ReviewApprovalPage";
 import { DocumentWorkspacePage } from "../pages/DocumentWorkspacePage";
 import { ProjectOverviewPage } from "../pages/ProjectOverviewPage";
 import { ReferencesPage } from "../pages/ReferencesPage";
+import { GlobalContextPage } from "../pages/GlobalContextPage";
 import { InterviewQuestion, ProjectSummary, SessionInfo } from "../types/studio";
 
 function mockJsonResponse(data: unknown, status = 200) {
@@ -827,5 +828,191 @@ describe("Web Plan Studio Frontend", () => {
     expect(await screen.findByTestId("references-folder-badge")).toHaveTextContent(
       "projects/kopi-baru/references/"
     );
+  });
+
+  it("edits and saves per-image notes in ReferencesPage", async () => {
+    const user = userEvent.setup();
+    let savedNote = { liked: "", avoid: "", notes: "", updated_at: "" };
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const url = String(input);
+      if (url.includes("/note") && init?.method === "PUT") {
+        const parsed = JSON.parse(String(init.body));
+        savedNote = {
+          liked: parsed.liked,
+          avoid: parsed.avoid,
+          notes: parsed.notes,
+          updated_at: "2026-12-07T01:00:00Z",
+        };
+        return mockJsonResponse({ filename: "hero.png", scope: "global", project_slug: null, note: savedNote });
+      }
+      if (url.includes("/api/references?")) {
+        return mockJsonResponse({
+          scope: "global",
+          project_slug: null,
+          folder_relative: "references/",
+          folder_path: "C:/repo/references",
+          items: [
+            {
+              filename: "hero.png",
+              scope: "global",
+              project_slug: null,
+              relative_path: "references/hero.png",
+              size_bytes: 10240,
+              mime_type: "image/png",
+              is_image: true,
+              modified_at: "2026-12-07T00:00:00Z",
+              preview_url: "/api/references/file/global/hero.png",
+              note: savedNote,
+            },
+          ],
+          allowed_extensions: [".png"],
+          max_upload_bytes: 10 * 1024 * 1024,
+        });
+      }
+      return mockJsonResponse({});
+    });
+
+    render(<ReferencesPage project={sampleProject} session={null} />);
+    await screen.findByText("hero.png");
+
+    await user.click(screen.getByRole("button", { name: /Tambah Catatan/i }));
+    await user.type(screen.getByLabelText(/Bagian yang disukai/i), "Warna hangat");
+    await user.type(screen.getByLabelText(/Yang tidak perlu ditiru/i), "Animasi ramai");
+    await user.click(screen.getByRole("button", { name: /Simpan Catatan/i }));
+
+    expect(await screen.findByTestId("ref-note-summary-hero.png")).toHaveTextContent("Warna hangat");
+    expect(screen.getByTestId("ref-note-summary-hero.png")).toHaveTextContent("Animasi ramai");
+  });
+
+  it("renders GlobalContextPage tabs, toggles preferences, and saves to Markdown", async () => {
+    const user = userEvent.setup();
+    let isConfigured = false;
+    let checkedState = false;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const url = String(input);
+      if (url.includes("/api/global-context/01-working-preferences.md") && init?.method === "PUT") {
+        isConfigured = true;
+        checkedState = true;
+        return mockJsonResponse({
+          item: {
+            filename: "01-working-preferences.md",
+            title: "Preferensi Cara Kerja",
+            short_label: "Cara Kerja",
+            description: "Gaya kerja AI",
+            editable: true,
+            relative_path: "00-global-context/01-working-preferences.md",
+            sha256: "abc",
+            content: "**Status:** `DISETUJUI`",
+            status: "DISETUJUI",
+            configured: true,
+            checked_count: 1,
+            filled_fields_count: 0,
+            sections: [
+              {
+                id: "sec-1",
+                title: "1. Pengalaman menggunakan AI coding",
+                helper: "Pilih satu:",
+                checkboxes: [
+                  { line: 8, label: "Baru pertama kali", checked: true, is_other: false, other_value: "" },
+                ],
+                fields: [],
+              },
+            ],
+          },
+        });
+      }
+      if (url.endsWith("/api/global-context")) {
+        return mockJsonResponse({
+          folder_relative: "00-global-context/",
+          folder_path: "C:/repo/00-global-context",
+          configured_count: isConfigured ? 1 : 0,
+          editable_total: 3,
+          items: [
+            {
+              filename: "01-working-preferences.md",
+              title: "Preferensi Cara Kerja",
+              short_label: "Cara Kerja",
+              description: "Gaya kerja AI",
+              editable: true,
+              relative_path: "00-global-context/01-working-preferences.md",
+              sha256: "abc",
+              content: "**Status:** `BELUM DIISI`",
+              status: isConfigured ? "DISETUJUI" : "BELUM DIISI",
+              configured: isConfigured,
+              checked_count: checkedState ? 1 : 0,
+              filled_fields_count: 0,
+              sections: [
+                {
+                  id: "sec-1",
+                  title: "1. Pengalaman menggunakan AI coding",
+                  helper: "Pilih satu:",
+                  checkboxes: [
+                    { line: 8, label: "Baru pertama kali", checked: checkedState, is_other: false, other_value: "" },
+                  ],
+                  fields: [],
+                },
+              ],
+            },
+          ],
+        });
+      }
+      return mockJsonResponse({});
+    });
+
+    render(<GlobalContextPage />);
+    expect(await screen.findByTestId("global-context-progress")).toHaveTextContent("0/3 Terisi");
+
+    await user.click(screen.getByLabelText(/Baru pertama kali/i));
+    const saveButtons = screen.getAllByRole("button", { name: /Simpan Preferensi/i });
+    await user.click(saveButtons[0]);
+
+    expect(await screen.findByTestId("global-context-progress")).toHaveTextContent("1/3 Terisi");
+  });
+
+  it("shows ZIP download button and 1-click kickoff prompt on HandoffPage when handoff exists", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes("/readiness")) {
+        return mockJsonResponse({
+          project: "kopi-baru",
+          state: "READY",
+          tier: "Lite",
+          fingerprint: "sha256:" + "a".repeat(64),
+          approval_state: "CURRENT",
+          conditional_state: "NOT_APPLICABLE",
+          traceability_state: "PASS",
+          privacy: {
+            declared_mode: "local-only",
+            git_available: true,
+            repository_found: true,
+            tracked_file_count: 0,
+            remote_visibility: "UNKNOWN",
+          },
+          findings: [],
+        });
+      }
+      if (url.includes("/handoff/kickoff-prompt")) {
+        return mockJsonResponse({
+          project: "kopi-baru",
+          display_name: "Kopi Baru",
+          tier: "Lite",
+          destination_name: "kopi-baru-handoff",
+          handoff_exists: true,
+          has_handoff_doc: true,
+          prompt: "Halo! Silakan baca 17-coding-handoff.md untuk proyek Kopi Baru.",
+        });
+      }
+      return mockJsonResponse({});
+    });
+
+    render(<HandoffPage project={sampleProject} />);
+    expect(await screen.findByTestId("handoff-download-zip")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Lihat Isi Prompt/i }));
+    expect(screen.getByText(/Silakan baca 17-coding-handoff\.md/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Salin Prompt Coding/i }));
+    expect(await screen.findByText(/Prompt kickoff coding tersalin/i)).toBeInTheDocument();
   });
 });

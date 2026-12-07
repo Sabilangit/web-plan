@@ -509,4 +509,61 @@ export const studioApi = {
       { method: "DELETE" }
     );
   },
+
+  saveReferenceNote: (
+    scope: "global" | "project",
+    filename: string,
+    payload: { liked: string; avoid: string; notes: string; project_slug?: string }
+  ) => {
+    const params = new URLSearchParams();
+    if (scope === "project" && payload.project_slug) {
+      params.set("project_slug", payload.project_slug);
+    }
+    const suffix = params.toString() ? `?${params.toString()}` : "";
+    return request<{
+      filename: string;
+      scope: string;
+      project_slug: string | null;
+      note: import("../types/studio").ReferenceNote;
+    }>(`/api/references/file/${scope}/${encodeURIComponent(filename)}/note${suffix}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listGlobalContext: () =>
+    request<import("../types/studio").GlobalContextListResponse>("/api/global-context"),
+
+  saveGlobalContextFile: (
+    filename: string,
+    payload: {
+      checkboxes?: Array<{ line: number; checked: boolean; other_value: string }>;
+      fields?: Array<{ line: number; value: string }>;
+      raw_content?: string;
+      mark_configured?: boolean;
+    }
+  ) =>
+    request<{ item: import("../types/studio").GlobalContextFile }>(
+      `/api/global-context/${encodeURIComponent(filename)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  handoffKickoffPrompt: (slug: string, destination_name: string) =>
+    request<{
+      project: string;
+      display_name: string;
+      tier: string;
+      destination_name: string;
+      handoff_exists: boolean;
+      has_handoff_doc: boolean;
+      prompt: string;
+    }>(
+      `/api/projects/${encodeURIComponent(slug)}/handoff/kickoff-prompt?destination_name=${encodeURIComponent(destination_name)}`
+    ),
+
+  handoffZipUrl: (slug: string, destination_name: string) =>
+    `/api/projects/${encodeURIComponent(slug)}/handoff/download?destination_name=${encodeURIComponent(destination_name)}`,
 };

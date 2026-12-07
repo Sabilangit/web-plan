@@ -198,6 +198,13 @@ export interface ReadinessReport {
 
 export type ReferenceScope = "global" | "project";
 
+export interface ReferenceNote {
+  liked: string;
+  avoid: string;
+  notes: string;
+  updated_at: string;
+}
+
 export interface ReferenceItem {
   filename: string;
   scope: ReferenceScope;
@@ -208,6 +215,7 @@ export interface ReferenceItem {
   is_image: boolean;
   modified_at: string;
   preview_url: string;
+  note?: ReferenceNote;
 }
 
 export interface ReferenceListResponse {
@@ -220,9 +228,56 @@ export interface ReferenceListResponse {
   max_upload_bytes: number;
 }
 
+export interface GlobalContextCheckbox {
+  line: number;
+  label: string;
+  checked: boolean;
+  is_other: boolean;
+  other_value: string;
+}
+
+export interface GlobalContextField {
+  line: number;
+  label: string;
+  value: string;
+}
+
+export interface GlobalContextSection {
+  id: string;
+  title: string;
+  helper: string;
+  checkboxes: GlobalContextCheckbox[];
+  fields: GlobalContextField[];
+}
+
+export interface GlobalContextFile {
+  filename: string;
+  title: string;
+  short_label: string;
+  description: string;
+  editable: boolean;
+  relative_path: string;
+  sha256: string;
+  content: string;
+  status: string;
+  configured: boolean;
+  checked_count: number;
+  filled_fields_count: number;
+  sections: GlobalContextSection[];
+}
+
+export interface GlobalContextListResponse {
+  folder_relative: string;
+  folder_path: string;
+  configured_count: number;
+  editable_total: number;
+  items: GlobalContextFile[];
+}
+
 export type PageId =
   | "dashboard"
   | "create"
+  | "global-context"
   | "references"
   | "agent-setup"
   | "interview"

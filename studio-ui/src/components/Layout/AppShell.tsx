@@ -9,6 +9,7 @@ import {
   MessageSquare,
   PackageCheck,
   PlusCircle,
+  SlidersHorizontal,
 } from "lucide-react";
 import { PageId, ProjectSummary } from "../../types/studio";
 import { StatusBadge } from "../Common/StatusBadge";
@@ -85,6 +86,15 @@ export function AppShell({
             >
               <Image size={16} aria-hidden="true" />
               <span>Referensi Desain</span>
+            </button>
+            <button
+              type="button"
+              className={`nav-item ${activePage === "global-context" ? "active" : ""}`}
+              aria-current={activePage === "global-context" ? "page" : undefined}
+              onClick={() => onNavigate("global-context")}
+            >
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              <span>Preferensi Global</span>
             </button>
           </nav>
         </div>

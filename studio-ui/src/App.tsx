@@ -12,6 +12,7 @@ import { DocumentWorkspacePage } from "./pages/DocumentWorkspacePage";
 import { ReviewApprovalPage } from "./pages/ReviewApprovalPage";
 import { HandoffPage } from "./pages/HandoffPage";
 import { ReferencesPage } from "./pages/ReferencesPage";
+import { GlobalContextPage } from "./pages/GlobalContextPage";
 
 export function App() {
   const [authReady, setAuthReady] = useState(false);
@@ -105,6 +106,8 @@ export function App() {
       {activePage === "references" && (
         <ReferencesPage project={activeProject} session={activeSession} />
       )}
+
+      {activePage === "global-context" && <GlobalContextPage />}
 
       {activePage === "agent-setup" && activeProject && (
         <AgentSetupPage

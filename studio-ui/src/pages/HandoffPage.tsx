@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
+  Copy,
+  Download,
   FolderOutput,
   PackageCheck,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { studioApi } from "../api/client";
 import { ProjectSummary, ReadinessReport } from "../types/studio";
@@ -29,6 +33,20 @@ export function HandoffPage({ project }: HandoffPageProps) {
   const [confirmPhrase, setConfirmPhrase] = useState("");
   const [createdResult, setCreatedResult] = useState<Awaited<ReturnType<typeof studioApi.createHandoff>> | null>(null);
   const [verifyResult, setVerifyResult] = useState<Awaited<ReturnType<typeof studioApi.verifyHandoff>> | null>(null);
+  const [kickoffPrompt, setKickoffPrompt] = useState<string | null>(null);
+  const [handoffExists, setHandoffExists] = useState(false);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [showPromptText, setShowPromptText] = useState(false);
+
+  const loadPromptInfo = async (targetDest: string) => {
+    try {
+      const res = await studioApi.handoffKickoffPrompt(project.slug, targetDest);
+      setKickoffPrompt(res.prompt);
+      setHandoffExists(res.handoff_exists);
+    } catch {
+      // Non-critical helper; readiness section remains primary
+    }
+  };
 
   const load = async () => {
     try {
@@ -36,6 +54,7 @@ export function HandoffPage({ project }: HandoffPageProps) {
       setError(null);
       const res = await studioApi.readiness(project.slug);
       setReadiness(res);
+      await loadPromptInfo(destName);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal memeriksa kesiapan proyek.");
     } finally {
@@ -88,6 +107,7 @@ export function HandoffPage({ project }: HandoffPageProps) {
         confirmPhrase.trim()
       );
       setCreatedResult(res);
+      setHandoffExists(true);
       setSuccess(`Paket siap coding berhasil dibuat dan terverifikasi di ${res.destination}.`);
       await load();
     } catch (err) {
@@ -103,6 +123,7 @@ export function HandoffPage({ project }: HandoffPageProps) {
       setError(null);
       const res = await studioApi.verifyHandoff(project.slug, destName.trim(), true);
       setVerifyResult(res);
+      setHandoffExists(true);
       setSuccess("Verifikasi integritas paket handoff dan kecocokan sumber LULUS.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Verifikasi paket handoff gagal.");
@@ -111,10 +132,30 @@ export function HandoffPage({ project }: HandoffPageProps) {
     }
   };
 
+  const handleCopyPrompt = async () => {
+    let promptText = kickoffPrompt;
+    if (!promptText) {
+      try {
+        const res = await studioApi.handoffKickoffPrompt(project.slug, destName.trim());
+        promptText = res.prompt;
+        setKickoffPrompt(res.prompt);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Gagal menyiapkan prompt coding.");
+        return;
+      }
+    }
+    void navigator.clipboard?.writeText(promptText);
+    setCopiedPrompt(true);
+    setSuccess("Prompt kickoff coding tersalin! Tempelkan ke AI Coding Agent beserta paket spesifikasi.");
+    window.setTimeout(() => setCopiedPrompt(false), 2000);
+  };
+
   if (loading) return <LoadingState message="Menjalankan pemeriksaan kesiapan paket handoff..." />;
   if (!readiness) return error ? <ErrorBanner message={error} onRetry={load} /> : null;
 
   const isReady = readiness.state === "READY";
+  const canDownloadZip = Boolean(createdResult || verifyResult?.verified || handoffExists);
+  const zipHref = studioApi.handoffZipUrl(project.slug, destName.trim() || `${project.slug}-handoff`);
 
   return (
     <div className="stack-lg">
@@ -206,7 +247,7 @@ export function HandoffPage({ project }: HandoffPageProps) {
 
       <section className="panel stack-md">
         <div className="stack-xs">
-          <h2 className="section-title">Buat &amp; Verifikasi Folder Handoff</h2>
+          <h2 className="section-title">Buat, Verifikasi &amp; Unduh Folder Handoff</h2>
           <p className="text-secondary">
             Folder handoff menyalin seluruh spesifikasi yang sudah disetujui bersama manifest hash
             SHA-256 agar AI coding agent menerima spesifikasi yang utuh dan terverifikasi.
@@ -235,6 +276,16 @@ export function HandoffPage({ project }: HandoffPageProps) {
           <button type="button" className="btn" disabled={working} onClick={handleVerify}>
             <ShieldCheck size={15} aria-hidden="true" /> Verifikasi Paket yang Ada
           </button>
+          {canDownloadZip && (
+            <a
+              href={zipHref}
+              download={`${destName.trim() || `${project.slug}-handoff`}.zip`}
+              className="btn btn-primary"
+              data-testid="handoff-download-zip"
+            >
+              <Download size={15} aria-hidden="true" /> Unduh Paket (.zip)
+            </a>
+          )}
         </div>
 
         {preview && (
@@ -288,9 +339,18 @@ export function HandoffPage({ project }: HandoffPageProps) {
 
         {createdResult && (
           <div className="alert alert-success alert-col" role="status" data-testid="handoff-created">
-            <div className="alert-body">
-              <CheckCircle2 size={18} className="alert-icon" aria-hidden="true" />
-              <strong>Paket Handoff Siap Digunakan!</strong>
+            <div className="row-between">
+              <div className="alert-body">
+                <CheckCircle2 size={18} className="alert-icon" aria-hidden="true" />
+                <strong>Paket Handoff Siap Digunakan!</strong>
+              </div>
+              <a
+                href={zipHref}
+                download={`${destName.trim() || `${project.slug}-handoff`}.zip`}
+                className="btn btn-primary btn-sm"
+              >
+                <Download size={14} aria-hidden="true" /> Unduh ZIP
+              </a>
             </div>
             <span>
               Lokasi folder: <code className="mono-text">{createdResult.destination}</code>
@@ -318,6 +378,49 @@ export function HandoffPage({ project }: HandoffPageProps) {
               Lokasi: <code className="mono-text">{verifyResult.handoff_path}</code>
             </span>
           </div>
+        )}
+      </section>
+
+      <section className="panel-hero stack-md" data-testid="handoff-kickoff-card">
+        <div className="row-between">
+          <div className="stack-xs">
+            <span className="page-eyebrow">
+              <Sparkles size={13} aria-hidden="true" /> Mulai Tahap Coding
+            </span>
+            <h2 className="section-title">Prompt Siap Coding (1-Klik)</h2>
+            <p className="text-secondary">
+              Salin instruksi awal ini dan tempelkan ke AI Coding Agent (Antigravity, Cursor,
+              Claude Code, Codex, atau ChatGPT/Gemini Web bersama file ZIP handoff).
+            </p>
+          </div>
+          <div className="row-wrap">
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setShowPromptText((v) => !v)}
+            >
+              {showPromptText ? "Sembunyikan Teks" : "Lihat Isi Prompt"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => void handleCopyPrompt()}
+            >
+              {copiedPrompt ? (
+                <>
+                  <Check size={16} aria-hidden="true" /> Prompt Tersalin!
+                </>
+              ) : (
+                <>
+                  <Copy size={16} aria-hidden="true" /> Salin Prompt Coding
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {showPromptText && kickoffPrompt && (
+          <pre className="code-block">{kickoffPrompt}</pre>
         )}
       </section>
     </div>

@@ -6,7 +6,9 @@ import {
   FolderOpen,
   Image as ImageIcon,
   Maximize2,
+  MessageSquarePlus,
   RefreshCw,
+  Save,
   Sparkles,
   Trash2,
   UploadCloud,
@@ -48,11 +50,17 @@ export function ReferencesPage({ project, session }: ReferencesPageProps) {
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<ReferenceItem | null>(null);
+  const [editingNoteFor, setEditingNoteFor] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState<{ liked: string; avoid: string; notes: string }>({
+    liked: "",
+    avoid: "",
+    notes: "",
+  });
+  const [savingNote, setSavingNote] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // If project becomes unselected while viewing project scope, fall back cleanly to global
   useEffect(() => {
     if (scope === "project" && !project) {
       setScope("global");
@@ -125,6 +133,39 @@ export function ReferencesPage({ project, session }: ReferencesPageProps) {
     }
   };
 
+  const openNoteEditor = (item: ReferenceItem) => {
+    if (editingNoteFor === item.filename) {
+      setEditingNoteFor(null);
+      return;
+    }
+    setEditingNoteFor(item.filename);
+    setNoteDraft({
+      liked: item.note?.liked || "",
+      avoid: item.note?.avoid || "",
+      notes: item.note?.notes || "",
+    });
+  };
+
+  const handleSaveNote = async (item: ReferenceItem) => {
+    try {
+      setSavingNote(true);
+      setError(null);
+      await studioApi.saveReferenceNote(item.scope, item.filename, {
+        liked: noteDraft.liked,
+        avoid: noteDraft.avoid,
+        notes: noteDraft.notes,
+        project_slug: item.project_slug || undefined,
+      });
+      setEditingNoteFor(null);
+      await load(scope);
+      setSuccess(`Catatan untuk '${item.filename}' berhasil disimpan dan otomatis terbaca AI.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal menyimpan catatan referensi.");
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
   const handleDelete = async (item: ReferenceItem) => {
     try {
       setError(null);
@@ -134,6 +175,7 @@ export function ReferencesPage({ project, session }: ReferencesPageProps) {
         item.project_slug || undefined
       );
       setConfirmDelete(null);
+      if (editingNoteFor === item.filename) setEditingNoteFor(null);
       if (previewItem?.filename === item.filename && previewItem.scope === item.scope) {
         setPreviewItem(null);
       }
@@ -157,11 +199,16 @@ export function ReferencesPage({ project, session }: ReferencesPageProps) {
       setError("Hubungkan sesi AI agent terlebih dahulu untuk mengirim referensi ke percakapan.");
       return;
     }
+    const noteParts: string[] = [];
+    if (item.note?.liked) noteParts.push(`Bagian disukai: ${item.note.liked}`);
+    if (item.note?.avoid) noteParts.push(`Yang dihindari: ${item.note.avoid}`);
+    if (item.note?.notes) noteParts.push(`Catatan: ${item.note.notes}`);
+    const extra = noteParts.length > 0 ? ` (${noteParts.join(" | ")})` : "";
     try {
       setError(null);
       await studioApi.sendUserNote(
         session.id,
-        `Saya mengunggah referensi visual di \`${item.relative_path}\`. Tolong jadikan acuan saat membahas tampilan dan arah desain.`
+        `Saya mengunggah referensi visual di \`${item.relative_path}\`${extra}. Tolong jadikan acuan saat membahas tampilan dan arah desain.`
       );
       setSuccess(`Catatan referensi '${item.filename}' berhasil dikirim ke sesi AI agent.`);
     } catch (err) {
@@ -193,10 +240,10 @@ export function ReferencesPage({ project, session }: ReferencesPageProps) {
           <span className="page-eyebrow">Pustaka Visual • Folder references/</span>
           <h1 className="page-title">Referensi Desain &amp; Inspirasi</h1>
           <p className="page-subtitle">
-            Unggah screenshot website yang Anda sukai, palet warna, mockup, atau contoh gaya visual.
-            File yang diunggah langsung tersimpan di folder fisik{" "}
-            <code className="mono-text">{data?.folder_relative || "references/"}</code> dan otomatis
-            terbaca oleh AI saat merencanakan tampilan.
+            Unggah screenshot website yang Anda sukai, palet warna, mockup, atau contoh gaya visual,
+            lalu tambahkan catatan singkat bagian yang disukai dan dihindari. File langsung tersimpan
+            di folder <code className="mono-text">{data?.folder_relative || "references/"}</code> dan
+            otomatis terbaca AI.
           </p>
         </div>
         <button type="button" className="btn btn-sm" onClick={() => void load(scope)}>
@@ -356,49 +403,144 @@ export function ReferencesPage({ project, session }: ReferencesPageProps) {
           <div className="ref-gallery-grid" data-testid="references-gallery">
             {data.items.map((item) => {
               const isConfirming = confirmDelete === item.filename;
+              const isEditingNote = editingNoteFor === item.filename;
+              const hasNote = Boolean(
+                item.note?.liked || item.note?.avoid || item.note?.notes
+              );
               return (
                 <article key={item.relative_path} className="panel ref-card stack-sm">
-                  {item.is_image ? (
-                    <button
-                      type="button"
-                      className="ref-thumb-btn"
-                      aria-label={`Perbesar pratinjau ${item.filename}`}
-                      onClick={() => setPreviewItem(item)}
-                    >
-                      <img
-                        src={item.preview_url}
-                        alt={item.filename}
-                        className="ref-thumb-img"
-                        loading="lazy"
-                      />
-                      <span className="ref-thumb-zoom" aria-hidden="true">
-                        <Maximize2 size={14} />
-                      </span>
-                    </button>
-                  ) : (
-                    <a
-                      href={item.preview_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="ref-pdf-preview"
-                    >
-                      <FileText size={32} aria-hidden="true" />
-                      <span className="badge badge-info">Dokumen PDF</span>
-                      <span className="text-xs">Klik untuk mengunduh / membuka</span>
-                    </a>
-                  )}
+                  <div className="stack-sm">
+                    {item.is_image ? (
+                      <button
+                        type="button"
+                        className="ref-thumb-btn"
+                        aria-label={`Perbesar pratinjau ${item.filename}`}
+                        onClick={() => setPreviewItem(item)}
+                      >
+                        <img
+                          src={item.preview_url}
+                          alt={item.filename}
+                          className="ref-thumb-img"
+                          loading="lazy"
+                        />
+                        <span className="ref-thumb-zoom" aria-hidden="true">
+                          <Maximize2 size={14} />
+                        </span>
+                      </button>
+                    ) : (
+                      <a
+                        href={item.preview_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="ref-pdf-preview"
+                      >
+                        <FileText size={32} aria-hidden="true" />
+                        <span className="badge badge-info">Dokumen PDF</span>
+                        <span className="text-xs">Klik untuk mengunduh / membuka</span>
+                      </a>
+                    )}
 
-                  <div className="stack-xs">
-                    <strong className="subsection-title ref-filename" title={item.filename}>
-                      {item.filename}
-                    </strong>
-                    <div className="row-between text-xs">
-                      <span className="mono-text">{item.relative_path}</span>
-                      <span>{formatBytes(item.size_bytes)}</span>
+                    <div className="stack-xs">
+                      <strong className="subsection-title ref-filename" title={item.filename}>
+                        {item.filename}
+                      </strong>
+                      <div className="row-between text-xs">
+                        <span className="mono-text">{item.relative_path}</span>
+                        <span>{formatBytes(item.size_bytes)}</span>
+                      </div>
                     </div>
+
+                    {hasNote && !isEditingNote && (
+                      <div className="ref-note-box stack-xs" data-testid={`ref-note-summary-${item.filename}`}>
+                        {item.note?.liked && (
+                          <div className="text-xs">
+                            <strong>Disukai:</strong> {item.note.liked}
+                          </div>
+                        )}
+                        {item.note?.avoid && (
+                          <div className="text-xs">
+                            <strong>Hindari:</strong> {item.note.avoid}
+                          </div>
+                        )}
+                        {item.note?.notes && (
+                          <div className="text-xs">
+                            <strong>Catatan:</strong> {item.note.notes}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {isEditingNote && (
+                      <div className="ref-note-editor stack-sm">
+                        <div className="field-group">
+                          <label htmlFor={`note-liked-${item.filename}`} className="text-xs">
+                            <strong>Bagian yang disukai</strong>
+                          </label>
+                          <input
+                            id={`note-liked-${item.filename}`}
+                            className="input"
+                            placeholder="Misal: warna hangat, tombol jelas, header rapi"
+                            value={noteDraft.liked}
+                            onChange={(e) => setNoteDraft((d) => ({ ...d, liked: e.target.value }))}
+                          />
+                        </div>
+                        <div className="field-group">
+                          <label htmlFor={`note-avoid-${item.filename}`} className="text-xs">
+                            <strong>Yang tidak perlu ditiru</strong>
+                          </label>
+                          <input
+                            id={`note-avoid-${item.filename}`}
+                            className="input"
+                            placeholder="Misal: animasi terlalu ramai atau teks terlalu kecil"
+                            value={noteDraft.avoid}
+                            onChange={(e) => setNoteDraft((d) => ({ ...d, avoid: e.target.value }))}
+                          />
+                        </div>
+                        <div className="field-group">
+                          <label htmlFor={`note-extra-${item.filename}`} className="text-xs">
+                            <strong>Catatan tambahan (opsional)</strong>
+                          </label>
+                          <input
+                            id={`note-extra-${item.filename}`}
+                            className="input"
+                            placeholder="Misal: jadikan inspirasi untuk halaman utama saja"
+                            value={noteDraft.notes}
+                            onChange={(e) => setNoteDraft((d) => ({ ...d, notes: e.target.value }))}
+                          />
+                        </div>
+                        <div className="row-wrap">
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            disabled={savingNote}
+                            onClick={() => void handleSaveNote(item)}
+                          >
+                            <Save size={13} aria-hidden="true" />
+                            {savingNote ? "Menyimpan..." : "Simpan Catatan"}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => setEditingNoteFor(null)}
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="row-wrap ref-card-actions">
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      aria-expanded={isEditingNote}
+                      onClick={() => openNoteEditor(item)}
+                    >
+                      <MessageSquarePlus size={13} aria-hidden="true" />
+                      {hasNote ? "Edit Catatan" : "Tambah Catatan"}
+                    </button>
+
                     <button
                       type="button"
                       className="btn btn-sm"

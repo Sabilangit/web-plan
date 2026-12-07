@@ -1411,6 +1411,68 @@ textarea {
 }
 
 /* ==========================================================================
+   Global Context Preferences Form & Reference Notes
+   ========================================================================== */
+.tab-check-icon {
+  margin-left: 6px;
+  color: var(--status-success);
+  vertical-align: -2px;
+}
+
+.pref-section {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  margin: 0;
+  background: var(--bg-elevated);
+}
+
+.pref-section legend {
+  padding: 0 var(--space-2);
+  color: var(--ink-primary);
+}
+
+.pref-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--space-2);
+}
+
+.pref-check-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.pref-check-item:hover {
+  border-color: var(--border-strong);
+}
+
+.pref-check-item.is-checked {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+}
+
+.ref-note-box {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border-left: 3px solid var(--accent-primary);
+}
+
+.ref-note-editor {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+/* ==========================================================================
    Responsive Breakpoints (1024px, 768px, 320px)
    ========================================================================== */
 @media (max-width: 1080px) {
