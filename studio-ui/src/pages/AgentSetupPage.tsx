@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Copy, Play, Plug, RefreshCw, Square } from "lucide-react";
+import { ArrowRight, Bot, Check, Copy, Play, Plug, RefreshCw, Square } from "lucide-react";
 import { studioApi } from "../api/client";
 import { AgentConnection, AgentDetection, ProjectSummary, SessionInfo } from "../types/studio";
 import { ErrorBanner, LoadingState, SuccessBanner } from "../components/Common/StateViews";
@@ -20,7 +20,9 @@ export function AgentSetupPage({
 }: AgentSetupPageProps) {
   const [agents, setAgents] = useState<AgentDetection[]>([]);
   const [modeTab, setModeTab] = useState<"connect" | "launch">("connect");
+  const [configTab, setConfigTab] = useState<"http" | "stdio" | "cli">("http");
   const [selectedAgentId, setSelectedAgentId] = useState<string>("mcp_generic");
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -116,10 +118,12 @@ export function AgentSetupPage({
     }
   };
 
-  const copyText = async (text: string, label: string) => {
+  const copyText = async (key: string, text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
       setSuccess(`${label} berhasil disalin.`);
+      window.setTimeout(() => setCopiedKey((cur) => (cur === key ? null : cur)), 2000);
     } catch {
       setError("Browser tidak mengizinkan salin otomatis; blok dan salin teks secara manual.");
     }
@@ -132,10 +136,22 @@ export function AgentSetupPage({
   const connectAgents = agents.filter((a) => a.capabilities.supports_connect);
   const launchAgents = agents.filter((a) => a.capabilities.supports_launch);
 
+  const activeConfigText = connectSetup
+    ? configTab === "http"
+      ? connectSetup.mcp_http_config_json
+      : configTab === "stdio"
+        ? connectSetup.mcp_stdio_config_json
+        : connectSetup.claude_cli_command
+    : "";
+
   return (
     <div className="stack-lg">
-      <div className="page-header row-between">
-        <div>
+      <div className="page-header">
+        <div className="page-header-copy">
+          <span className="page-eyebrow">
+            <Bot size={14} aria-hidden="true" />
+            Langkah 01 • Koneksi AI Partner
+          </span>
           <h1 className="page-title">Pilih Cara Menghubungkan AI Agent</h1>
           <p className="page-subtitle">
             Status di bawah mencerminkan pemeriksaan nyata pada komputer Anda. Agent tidak akan
@@ -143,7 +159,7 @@ export function AgentSetupPage({
           </p>
         </div>
         <button type="button" className="btn btn-sm" onClick={load}>
-          <RefreshCw size={15} />
+          <RefreshCw size={15} aria-hidden="true" />
           Periksa Ulang Agent
         </button>
       </div>
@@ -153,36 +169,46 @@ export function AgentSetupPage({
 
       {connection && (
         <div className="panel row-between">
-          <div className="stack-sm" style={{ gap: 4 }}>
-            <strong>Status Koneksi Sesi Saat Ini</strong>
-            <span style={{ fontSize: 13, color: "var(--ink-secondary)" }}>
+          <div className="stack-xs">
+            <strong className="subsection-title">Status Koneksi Sesi Saat Ini</strong>
+            <span className="text-muted">
               Agent: {connection.agent_id} • Mode: {connection.mode} • Jalur: {connection.transport}
             </span>
-            {connection.last_error && (
-              <span style={{ fontSize: 13, color: "var(--status-danger)" }}>
-                Catatan error: {connection.last_error}
-              </span>
-            )}
+            {connection.last_error && <span className="text-danger">Catatan error: {connection.last_error}</span>}
           </div>
           <div className="row-wrap">
             <StatusBadge status={connection.status} />
             <button type="button" className="btn btn-primary btn-sm" onClick={onOpenInterview}>
               Buka Ruang Wawancara
+              <ArrowRight size={14} aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
-      <div className="split-grid">
+      <div
+        className="split-grid"
+        role="tablist"
+        aria-label="Pilih mode koneksi AI agent"
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            setModeTab((m) => (m === "connect" ? "launch" : "connect"));
+          }
+        }}
+      >
         <button
+          id="tab-connect"
           type="button"
+          role="tab"
+          aria-selected={modeTab === "connect"}
+          aria-controls="panel-connect"
           className={`choice-card ${modeTab === "connect" ? "selected" : ""}`}
           onClick={() => setModeTab("connect")}
         >
-          <Plug size={20} color="var(--accent-primary)" />
-          <div className="stack-sm" style={{ gap: 4 }}>
+          <Plug size={20} color="var(--accent-primary)" aria-hidden="true" />
+          <div className="stack-xs">
             <strong>1. Connect Existing Agent (Sudah Berjalan)</strong>
-            <span style={{ fontSize: 13, color: "var(--ink-secondary)" }}>
+            <span className="text-muted">
               Gunakan AI IDE atau CLI yang sudah terbuka di komputer Anda (Antigravity, Cursor,
               Claude Code, Codex, dll.) lewat konektor MCP.
             </span>
@@ -190,14 +216,18 @@ export function AgentSetupPage({
         </button>
 
         <button
+          id="tab-launch"
           type="button"
+          role="tab"
+          aria-selected={modeTab === "launch"}
+          aria-controls="panel-launch"
           className={`choice-card ${modeTab === "launch" ? "selected" : ""}`}
           onClick={() => setModeTab("launch")}
         >
-          <Play size={20} color="var(--accent-primary)" />
-          <div className="stack-sm" style={{ gap: 4 }}>
+          <Play size={20} color="var(--accent-primary)" aria-hidden="true" />
+          <div className="stack-xs">
             <strong>2. Launch Agent (Jalankan Otomatis)</strong>
-            <span style={{ fontSize: 13, color: "var(--ink-secondary)" }}>
+            <span className="text-muted">
               Web Plan Studio menjalankan agent CLI yang terpasang secara aman di latar belakang.
             </span>
           </div>
@@ -205,34 +235,37 @@ export function AgentSetupPage({
       </div>
 
       {modeTab === "connect" && (
-        <section className="panel stack-md">
-          <h2 style={{ margin: 0, fontSize: 18 }}>Connect Existing Agent (Jalur MCP)</h2>
+        <section
+          id="panel-connect"
+          role="tabpanel"
+          aria-labelledby="tab-connect"
+          className="panel stack-md"
+        >
+          <h2 className="section-title">Connect Existing Agent (Jalur MCP)</h2>
           <div className="split-grid">
             {connectAgents.map((agent) => (
               <div
                 key={agent.agent_id}
-                className={`panel-muted stack-sm`}
-                style={{
-                  borderColor:
-                    selectedAgentId === agent.agent_id ? "var(--accent-primary)" : undefined,
-                }}
+                className={`panel-muted stack-sm ${selectedAgentId === agent.agent_id ? "panel-interactive" : ""}`}
               >
                 <div className="row-between">
-                  <strong>{agent.display_name}</strong>
+                  <strong className="subsection-title">{agent.display_name}</strong>
                   <StatusBadge status={agent.status} />
                 </div>
-                <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary)" }}>{agent.notes}</p>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  disabled={actionLoading}
-                  onClick={() => {
-                    setSelectedAgentId(agent.agent_id);
-                    void handlePrepareConnect(agent.agent_id);
-                  }}
-                >
-                  Buat Konfigurasi Koneksi
-                </button>
+                <p className="text-secondary">{agent.notes}</p>
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={actionLoading}
+                    onClick={() => {
+                      setSelectedAgentId(agent.agent_id);
+                      void handlePrepareConnect(agent.agent_id);
+                    }}
+                  >
+                    Buat Konfigurasi Koneksi
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -240,40 +273,55 @@ export function AgentSetupPage({
           {connectSetup && (
             <div className="stack-md" data-testid="connect-setup-result">
               <div className="panel-muted stack-sm">
-                <strong>Langkah Sederhana Menghubungkan Agent</strong>
-                <ol style={{ margin: 0, paddingLeft: 20, fontSize: 14 }}>
+                <strong className="subsection-title">Langkah Sederhana Menghubungkan Agent</strong>
+                <ol className="compact-list">
                   {connectSetup.steps.map((s, idx) => (
                     <li key={idx}>{s}</li>
                   ))}
                 </ol>
               </div>
 
-              <div className="field-group">
+              <div className="stack-sm">
                 <div className="row-between">
-                  <span className="field-label">Konfigurasi MCP (HTTP Streamable)</span>
+                  <div className="tablist-bar" role="tablist" aria-label="Format konfigurasi MCP">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={configTab === "http"}
+                      className="tab-btn"
+                      onClick={() => setConfigTab("http")}
+                    >
+                      MCP HTTP (Direkomendasikan)
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={configTab === "stdio"}
+                      className="tab-btn"
+                      onClick={() => setConfigTab("stdio")}
+                    >
+                      MCP Stdio Bridge
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={configTab === "cli"}
+                      className="tab-btn"
+                      onClick={() => setConfigTab("cli")}
+                    >
+                      Perintah Claude CLI
+                    </button>
+                  </div>
                   <button
                     type="button"
                     className="btn btn-sm"
-                    onClick={() => copyText(connectSetup.mcp_http_config_json, "Konfigurasi MCP HTTP")}
+                    onClick={() => copyText("cfg", activeConfigText, "Konfigurasi MCP")}
                   >
-                    <Copy size={14} /> Salin Konfigurasi
+                    {copiedKey === "cfg" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                    {copiedKey === "cfg" ? "Tersalin" : "Salin Konfigurasi"}
                   </button>
                 </div>
-                <pre className="code-block">{connectSetup.mcp_http_config_json}</pre>
-              </div>
-
-              <div className="field-group">
-                <div className="row-between">
-                  <span className="field-label">Alternatif MCP Stdio Bridge</span>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => copyText(connectSetup.mcp_stdio_config_json, "Konfigurasi MCP Stdio")}
-                  >
-                    <Copy size={14} /> Salin Stdio Config
-                  </button>
-                </div>
-                <pre className="code-block">{connectSetup.mcp_stdio_config_json}</pre>
+                <pre className="code-block">{activeConfigText}</pre>
               </div>
 
               <div className="field-group">
@@ -282,9 +330,10 @@ export function AgentSetupPage({
                   <button
                     type="button"
                     className="btn btn-sm"
-                    onClick={() => copyText(connectSetup.kickoff_prompt, "Pesan pembuka")}
+                    onClick={() => copyText("prompt", connectSetup.kickoff_prompt, "Pesan pembuka")}
                   >
-                    <Copy size={14} /> Salin Pesan Pembuka
+                    {copiedKey === "prompt" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                    {copiedKey === "prompt" ? "Tersalin" : "Salin Pesan Pembuka"}
                   </button>
                 </div>
                 <pre className="code-block">{connectSetup.kickoff_prompt}</pre>
@@ -293,6 +342,7 @@ export function AgentSetupPage({
               <div className="row-wrap">
                 <button type="button" className="btn btn-primary" onClick={onOpenInterview}>
                   Masuk ke Ruang Wawancara
+                  <ArrowRight size={15} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -301,41 +351,43 @@ export function AgentSetupPage({
       )}
 
       {modeTab === "launch" && (
-        <section className="panel stack-md">
-          <h2 style={{ margin: 0, fontSize: 18 }}>Launch Agent via CLI</h2>
-          <p style={{ margin: 0, fontSize: 14, color: "var(--ink-secondary)" }}>
+        <section
+          id="panel-launch"
+          role="tabpanel"
+          aria-labelledby="tab-launch"
+          className="panel stack-md"
+        >
+          <h2 className="section-title">Launch Agent via CLI</h2>
+          <p className="text-secondary">
             Agent dijalankan dengan direktori kerja terbatas pada folder proyek ini dan tanpa
             izin eksekusi shell bebas.
           </p>
 
           <div className="stack-md">
             {launchAgents.map((agent) => {
-              const readyToLaunch =
-                agent.status === "available" || agent.status === "test_only";
+              const readyToLaunch = agent.status === "available" || agent.status === "test_only";
               return (
                 <div key={agent.agent_id} className="panel-muted stack-sm">
                   <div className="row-between">
-                    <strong>{agent.display_name}</strong>
+                    <strong className="subsection-title">{agent.display_name}</strong>
                     <StatusBadge status={agent.status} />
                   </div>
-                  <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary)" }}>
-                    {agent.notes}
-                  </p>
+                  <p className="text-secondary">{agent.notes}</p>
                   {agent.executable_path && (
-                    <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                    <span className="text-xs mono-text">
                       Lokasi program: {agent.executable_path}{" "}
                       {agent.version ? `(${agent.version})` : ""}
                     </span>
                   )}
                   {agent.limitations.length > 0 && (
-                    <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: "var(--status-warning)" }}>
+                    <ul className="compact-list text-danger">
                       {agent.limitations.map((lim, i) => (
                         <li key={i}>{lim}</li>
                       ))}
                     </ul>
                   )}
 
-                  <label className="row-wrap" style={{ fontSize: 13, cursor: "pointer" }}>
+                  <label className="checkbox-label">
                     <input
                       type="checkbox"
                       checked={launchConfirm}
@@ -354,11 +406,11 @@ export function AgentSetupPage({
                       disabled={!readyToLaunch || !launchConfirm || actionLoading}
                       onClick={() => handleLaunch(agent.agent_id)}
                     >
-                      <Play size={14} /> Jalankan Agent
+                      <Play size={14} aria-hidden="true" /> Jalankan Agent
                     </button>
                     {connection?.status === "running" && (
                       <button type="button" className="btn btn-danger btn-sm" onClick={handleStopAgent}>
-                        <Square size={14} /> Hentikan Proses
+                        <Square size={14} aria-hidden="true" /> Hentikan Proses
                       </button>
                     )}
                   </div>

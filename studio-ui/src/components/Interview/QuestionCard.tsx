@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { HelpCircle, Sparkles, Check, Send } from "lucide-react";
+import { Check, HelpCircle, PenLine, Send, Sparkles } from "lucide-react";
 import { AnswerKind, InterviewQuestion } from "../../types/studio";
 
 interface QuestionCardProps {
@@ -12,6 +12,8 @@ interface QuestionCardProps {
     free_text: string;
   }) => Promise<void>;
 }
+
+const OPTION_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 export function QuestionCard({ question, submitting, onSubmit }: QuestionCardProps) {
   const [selectedSingle, setSelectedSingle] = useState<string>("");
@@ -113,23 +115,17 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
   return (
     <form className="panel stack-md" onSubmit={handlePrimarySubmit} data-testid="active-question-card">
       <div className="row-between">
-        <span className="badge badge-info">Pertanyaan #{question.sequence_no}</span>
-        <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-          Topik: {question.topic.replace(/_/g, " ")}
-        </span>
+        <span className="badge badge-accent">Pertanyaan #{question.sequence_no}</span>
+        <span className="text-xs">Topik: {question.topic.replace(/_/g, " ")}</span>
       </div>
 
-      <div className="stack-sm">
-        <h3 style={{ margin: 0, fontSize: 18, lineHeight: 1.4 }}>{question.prompt}</h3>
-        {question.helper_text && (
-          <p style={{ margin: 0, color: "var(--ink-secondary)", fontSize: 14 }}>
-            {question.helper_text}
-          </p>
-        )}
+      <div className="stack-xs">
+        <h2 className="section-title">{question.prompt}</h2>
+        {question.helper_text && <p className="text-secondary">{question.helper_text}</p>}
       </div>
 
       {confirmItems.length > 0 && (
-        <ul className="panel-muted" style={{ margin: 0, paddingLeft: 28 }}>
+        <ul className="panel-muted compact-list">
           {confirmItems.map((item, idx) => (
             <li key={idx}>{item}</li>
           ))}
@@ -138,8 +134,9 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
 
       {question.question_type === "single_choice" && (
         <div className="stack-sm" role="radiogroup" aria-label={question.prompt}>
-          {question.options.map((opt) => {
+          {question.options.map((opt, idx) => {
             const isSelected = !otherMode && selectedSingle === opt.label;
+            const letter = OPTION_LETTERS[idx] || String(idx + 1);
             return (
               <button
                 key={opt.id || opt.label}
@@ -152,14 +149,12 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
                   setSelectedSingle(opt.label);
                 }}
               >
-                <span style={{ fontWeight: 700 }}>{isSelected ? "●" : "○"}</span>
-                <div className="stack-sm" style={{ gap: 2 }}>
+                <span className="option-key" aria-hidden="true">
+                  {isSelected ? <Check size={14} /> : letter}
+                </span>
+                <div className="stack-xs">
                   <strong>{opt.label}</strong>
-                  {opt.description && (
-                    <span style={{ fontSize: 13, color: "var(--ink-secondary)" }}>
-                      {opt.description}
-                    </span>
-                  )}
+                  {opt.description && <span className="text-muted">{opt.description}</span>}
                 </div>
               </button>
             );
@@ -169,8 +164,10 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
 
       {question.question_type === "multiple_choice" && (
         <div className="stack-sm" role="group" aria-label={question.prompt}>
-          {question.options.map((opt) => {
+          <span className="text-xs">Boleh pilih lebih dari satu opsi</span>
+          {question.options.map((opt, idx) => {
             const isSelected = selectedMulti.includes(opt.label);
+            const letter = OPTION_LETTERS[idx] || String(idx + 1);
             return (
               <button
                 key={opt.id || opt.label}
@@ -179,14 +176,12 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
                 className={`choice-card ${isSelected ? "selected" : ""}`}
                 onClick={() => toggleMulti(opt.label)}
               >
-                <span style={{ fontWeight: 700 }}>{isSelected ? "☑" : "☐"}</span>
-                <div className="stack-sm" style={{ gap: 2 }}>
+                <span className="option-key" aria-hidden="true">
+                  {isSelected ? <Check size={14} /> : letter}
+                </span>
+                <div className="stack-xs">
                   <strong>{opt.label}</strong>
-                  {opt.description && (
-                    <span style={{ fontSize: 13, color: "var(--ink-secondary)" }}>
-                      {opt.description}
-                    </span>
-                  )}
+                  {opt.description && <span className="text-muted">{opt.description}</span>}
                 </div>
               </button>
             );
@@ -202,17 +197,16 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
               <button
                 key={opt.id || opt.label}
                 type="button"
+                aria-pressed={isSelected}
                 className={`choice-card ${isSelected ? "selected" : ""}`}
                 onClick={() => setSelectedSingle(opt.label)}
               >
-                <Sparkles size={16} color="var(--accent-primary)" />
-                <div className="stack-sm" style={{ gap: 2 }}>
+                <span className="option-key" aria-hidden="true">
+                  <Sparkles size={14} />
+                </span>
+                <div className="stack-xs">
                   <strong>{opt.label}</strong>
-                  {opt.description && (
-                    <span style={{ fontSize: 13, color: "var(--ink-secondary)" }}>
-                      {opt.description}
-                    </span>
-                  )}
+                  {opt.description && <span className="text-muted">{opt.description}</span>}
                 </div>
               </button>
             );
@@ -249,7 +243,7 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
                 })
               }
             >
-              <Check size={16} />
+              <Check size={16} aria-hidden="true" />
               Setuju &amp; Lanjutkan
             </button>
             <button
@@ -300,12 +294,13 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
                   question.question_type === "multiple_choice") && (
                   <button
                     type="button"
-                    className={`btn btn-sm ${otherMode ? "btn-primary" : ""}`}
+                    className={`btn btn-sm ${otherMode ? "btn-soft" : ""}`}
                     onClick={() => {
                       setOtherMode((v) => !v);
                       setSelectedSingle("");
                     }}
                   >
+                    <PenLine size={14} aria-hidden="true" />
                     Lainnya
                   </button>
                 )}
@@ -323,14 +318,14 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
                     })
                   }
                 >
-                  <HelpCircle size={15} />
+                  <HelpCircle size={14} aria-hidden="true" />
                   Belum tahu
                 </button>
               )}
               {question.allow_recommendation && (
                 <button
                   type="button"
-                  className="btn btn-sm"
+                  className="btn btn-sm btn-soft"
                   disabled={submitting}
                   onClick={() =>
                     onSubmit({
@@ -341,7 +336,7 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
                     })
                   }
                 >
-                  <Sparkles size={15} />
+                  <Sparkles size={14} aria-hidden="true" />
                   Minta rekomendasi AI
                 </button>
               )}
@@ -359,7 +354,7 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
                 (question.question_type === "text" && !freeText.trim())
               }
             >
-              <Send size={15} />
+              <Send size={15} aria-hidden="true" />
               {question.question_type === "info" ? "Lanjutkan" : "Kirim Jawaban"}
             </button>
           </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowRight, PlusCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, PlusCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { studioApi } from "../api/client";
 import { AgentDetection, ProjectSummary } from "../types/studio";
 import { EmptyState, ErrorBanner, LoadingState } from "../components/Common/StateViews";
@@ -49,10 +49,11 @@ export function DashboardPage({ onCreateNew, onSelectProject }: DashboardPagePro
     <div className="stack-lg">
       {error && <ErrorBanner message={error} onRetry={load} />}
 
-      <section className="panel stack-md">
+      <section className="panel-hero stack-md">
         <div className="row-between">
-          <div className="stack-sm" style={{ maxWidth: 680 }}>
-            <span className="badge badge-info" style={{ alignSelf: "flex-start" }}>
+          <div className="page-header-copy">
+            <span className="page-eyebrow">
+              <Sparkles size={14} aria-hidden="true" />
               Rencanakan Dulu, Coding Nanti • v{version || "0.1.0"}
             </span>
             <h1 className="page-title">Selamat datang di Web Plan Studio</h1>
@@ -62,21 +63,46 @@ export function DashboardPage({ onCreateNew, onSelectProject }: DashboardPagePro
               paket siap coding — tanpa Anda perlu menulis kode atau menyunting file teknis.
             </p>
           </div>
-          <button type="button" className="btn btn-primary" onClick={onCreateNew}>
-            <PlusCircle size={18} />
+          <button type="button" className="btn btn-primary btn-lg" onClick={onCreateNew}>
+            <PlusCircle size={18} aria-hidden="true" />
             Buat Proyek Baru
           </button>
         </div>
-        <div className="row-wrap" style={{ fontSize: 13, color: "var(--ink-secondary)" }}>
-          <ShieldCheck size={16} color="var(--accent-primary)" />
-          <span>Berjalan lokal di komputer Anda • Lokasi proyek: {workspaceRoot || "folder proyek lokal"}</span>
+
+        <div className="journey-strip" aria-label="Ringkasan 3 langkah kerja">
+          <div className="journey-step">
+            <span className="journey-step-badge" aria-hidden="true">1</span>
+            <div className="stack-xs">
+              <span className="journey-step-title">Ceritakan ide Anda</span>
+              <span className="journey-step-desc">Sistem merekomendasikan skala dokumen paling ringkas.</span>
+            </div>
+          </div>
+          <div className="journey-step">
+            <span className="journey-step-badge" aria-hidden="true">2</span>
+            <div className="stack-xs">
+              <span className="journey-step-title">Jawab AI satu per satu</span>
+              <span className="journey-step-desc">Pilih opsi jelas, tekan Belum tahu, atau minta saran AI.</span>
+            </div>
+          </div>
+          <div className="journey-step">
+            <span className="journey-step-badge" aria-hidden="true">3</span>
+            <div className="stack-xs">
+              <span className="journey-step-title">Setujui &amp; Siap Coding</span>
+              <span className="journey-step-desc">Validasi konsistensi otomatis dan kunci paket handoff.</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="row-wrap text-muted">
+          <ShieldCheck size={16} color="var(--accent-primary)" aria-hidden="true" />
+          <span>Berjalan aman di komputer lokal Anda • Workspace: {workspaceRoot || "folder proyek lokal"}</span>
         </div>
       </section>
 
       <section className="stack-md">
         <div className="row-between">
-          <h2 style={{ margin: 0, fontSize: 19 }}>Proyek Anda Sebelumnya</h2>
-          <span style={{ fontSize: 13, color: "var(--ink-muted)" }}>{projects.length} proyek ditemukan</span>
+          <h2 className="section-title">Proyek Anda Sebelumnya</h2>
+          <span className="text-muted">{projects.length} proyek ditemukan</span>
         </div>
 
         {projects.length === 0 ? (
@@ -85,7 +111,7 @@ export function DashboardPage({ onCreateNew, onSelectProject }: DashboardPagePro
             description="Mulai dengan menceritakan ide aplikasi sederhana Anda. AI akan membantu memilihkan skala paket yang paling pas."
             action={
               <button type="button" className="btn btn-primary" onClick={onCreateNew}>
-                <PlusCircle size={17} />
+                <PlusCircle size={17} aria-hidden="true" />
                 Mulai Proyek Pertama
               </button>
             }
@@ -93,31 +119,29 @@ export function DashboardPage({ onCreateNew, onSelectProject }: DashboardPagePro
         ) : (
           <div className="split-grid">
             {projects.map((proj) => (
-              <article key={proj.slug} className="panel stack-md">
+              <article key={proj.slug} className="panel panel-interactive stack-md">
                 <div className="row-between">
-                  <div className="stack-sm" style={{ gap: 2 }}>
-                    <h3 style={{ margin: 0, fontSize: 17 }}>{proj.display_name}</h3>
-                    <span style={{ fontSize: 13, color: "var(--ink-muted)" }}>
-                      Paket {proj.tier}
-                    </span>
+                  <div className="stack-xs">
+                    <h3 className="subsection-title">{proj.display_name}</h3>
+                    <span className="text-xs">Paket {proj.tier}</span>
                   </div>
                   <StatusBadge status={proj.latest_session?.status || "active"} />
                 </div>
 
-                <p style={{ margin: 0, fontSize: 14, color: "var(--ink-secondary)" }}>
+                <p className="text-secondary">
                   {proj.idea_summary || "Rencana proyek siap dilanjutkan bersama AI."}
                 </p>
 
                 {proj.progress && (
-                  <div className="stack-sm">
-                    <div className="row-between" style={{ fontSize: 13 }}>
+                  <div className="stack-xs">
+                    <div className="row-between text-muted">
                       <span>Dokumen disetujui</span>
                       <strong>
                         {proj.progress.required_approved} dari {proj.progress.required_total} (
                         {proj.progress.completion_percent}%)
                       </strong>
                     </div>
-                    <div className="progress-track">
+                    <div className="progress-track" role="progressbar" aria-valuenow={proj.progress.completion_percent} aria-valuemin={0} aria-valuemax={100}>
                       <div
                         className="progress-fill"
                         style={{ width: `${proj.progress.completion_percent}%` }}
@@ -127,16 +151,14 @@ export function DashboardPage({ onCreateNew, onSelectProject }: DashboardPagePro
                 )}
 
                 <div className="row-between">
-                  <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-                    Mode privasi: {proj.privacy_mode}
-                  </span>
+                  <span className="text-xs">Mode privasi: {proj.privacy_mode}</span>
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
                     onClick={() => onSelectProject(proj)}
                   >
                     Lanjutkan Proyek
-                    <ArrowRight size={15} />
+                    <ArrowRight size={15} aria-hidden="true" />
                   </button>
                 </div>
               </article>
@@ -147,22 +169,20 @@ export function DashboardPage({ onCreateNew, onSelectProject }: DashboardPagePro
 
       <section className="panel stack-md">
         <div className="row-between">
-          <h2 style={{ margin: 0, fontSize: 18 }}>Ketersediaan AI Agent di Komputer Ini</h2>
-          <span style={{ fontSize: 13, color: "var(--ink-muted)" }}>
-            Hasil deteksi nyata sistem lokal
-          </span>
+          <div className="stack-xs">
+            <h2 className="section-title">Ketersediaan AI Agent di Komputer Ini</h2>
+            <span className="text-muted">Hasil pemeriksaan nyata terhadap sistem lokal Anda</span>
+          </div>
         </div>
         <div className="split-grid">
           {agents.map((agent) => (
-            <div key={agent.agent_id} className="panel-muted stack-sm">
+            <div key={agent.agent_id} className="panel-muted stack-xs">
               <div className="row-between">
-                <strong>{agent.display_name}</strong>
+                <strong className="subsection-title">{agent.display_name}</strong>
                 <StatusBadge status={agent.status} />
               </div>
-              <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary)" }}>{agent.notes}</p>
-              {agent.version && (
-                <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>Versi: {agent.version}</span>
-              )}
+              <p className="text-secondary">{agent.notes}</p>
+              {agent.version && <span className="text-xs mono-text">Versi: {agent.version}</span>}
             </div>
           ))}
         </div>

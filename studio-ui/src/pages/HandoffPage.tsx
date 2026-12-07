@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, PackageCheck, RefreshCw, ShieldCheck } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FolderOutput,
+  PackageCheck,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
 import { studioApi } from "../api/client";
 import { ProjectSummary, ReadinessReport } from "../types/studio";
 import { ErrorBanner, LoadingState, SuccessBanner } from "../components/Common/StateViews";
-import { StatusBadge } from "../components/Common/StatusBadge";
+import { SeverityBadge, StatusBadge } from "../components/Common/StatusBadge";
 
 interface HandoffPageProps {
   project: ProjectSummary;
@@ -111,8 +118,9 @@ export function HandoffPage({ project }: HandoffPageProps) {
 
   return (
     <div className="stack-lg">
-      <div className="page-header row-between">
-        <div>
+      <div className="page-header">
+        <div className="page-header-copy">
+          <span className="page-eyebrow">Langkah 06 • Serah Terima</span>
           <div className="row-wrap">
             <h1 className="page-title">Paket Siap Coding (Handoff)</h1>
             <StatusBadge status={readiness.state} />
@@ -123,7 +131,7 @@ export function HandoffPage({ project }: HandoffPageProps) {
           </p>
         </div>
         <button type="button" className="btn btn-sm" onClick={load}>
-          <RefreshCw size={14} /> Periksa Ulang
+          <RefreshCw size={14} aria-hidden="true" /> Periksa Ulang
         </button>
       </div>
 
@@ -131,70 +139,87 @@ export function HandoffPage({ project }: HandoffPageProps) {
       {success && <SuccessBanner message={success} onDismiss={() => setSuccess(null)} />}
 
       <section className="panel stack-md">
-        <h2 style={{ margin: 0, fontSize: 18 }}>Ringkasan Pemeriksaan Kesiapan</h2>
-        <div className="split-grid">
-          <div className="panel-muted stack-sm">
-            <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>Status Kesiapan</span>
-            <strong>{readiness.state}</strong>
+        <h2 className="section-title">Ringkasan Pemeriksaan Kesiapan</h2>
+        <div className="metric-grid">
+          <div className="panel-muted stack-xs">
+            <span className="text-xs">Status Kesiapan</span>
+            <strong className="subsection-title">{readiness.state}</strong>
+            <div>
+              <StatusBadge status={readiness.state} />
+            </div>
           </div>
-          <div className="panel-muted stack-sm">
-            <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>Persetujuan Fingerprint</span>
-            <strong>{readiness.approval_state}</strong>
+          <div className="panel-muted stack-xs">
+            <span className="text-xs">Persetujuan Fingerprint</span>
+            <strong className="subsection-title">{readiness.approval_state}</strong>
+            <span className="text-xs">
+              {readiness.approval_state === "CURRENT"
+                ? "Cocok dengan isi file terbaru"
+                : "Perlu dikunci di halaman Tinjauan"}
+            </span>
           </div>
-          <div className="panel-muted stack-sm">
-            <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>Keterlacakan (Traceability)</span>
-            <strong>{readiness.traceability_state}</strong>
+          <div className="panel-muted stack-xs">
+            <span className="text-xs">Keterlacakan (Traceability)</span>
+            <strong className="subsection-title">{readiness.traceability_state}</strong>
+            <span className="text-xs">Keterkaitan tujuan, fitur, dan kriteria</span>
           </div>
         </div>
 
-        {readiness.findings.length > 0 && (
+        {readiness.findings.length > 0 ? (
           <div className="stack-sm">
-            <strong>Temuan yang Perlu Diselesaikan ({readiness.findings.length})</strong>
-            {readiness.findings.map((f, i) => (
-              <div key={i} className="panel-muted row-between">
-                <div className="stack-sm" style={{ gap: 2 }}>
-                  <div className="row-wrap">
-                    <span
-                      className={
-                        f.severity === "BLOCKER"
-                          ? "badge badge-danger"
-                          : f.severity === "REVIEW"
-                            ? "badge badge-warning"
-                            : "badge badge-success"
-                      }
-                    >
-                      {f.severity}
-                    </span>
-                    <strong>{f.rule_id}</strong>
-                    {f.path && <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>{f.path}</span>}
+            <strong className="subsection-title">
+              Temuan yang Perlu Diselesaikan ({readiness.findings.length})
+            </strong>
+            <ul className="plain-list stack-sm">
+              {readiness.findings.map((f, i) => (
+                <li key={i} className="panel-muted row-between">
+                  <div className="stack-xs">
+                    <div className="row-wrap">
+                      <SeverityBadge severity={f.severity} />
+                      <strong className="mono-text">{f.rule_id}</strong>
+                      {f.path && <span className="text-xs mono-text">{f.path}</span>}
+                    </div>
+                    <span className="text-secondary">{f.message}</span>
                   </div>
-                  <span style={{ fontSize: 13 }}>{f.message}</span>
-                </div>
-                {f.acknowledgeable && f.severity === "REVIEW" && readiness.approval_state === "CURRENT" && (
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    disabled={working}
-                    onClick={() => handleAcknowledge(f.finding_id)}
-                  >
-                    Akui Temuan
-                  </button>
-                )}
-              </div>
-            ))}
+                  {f.acknowledgeable && f.severity === "REVIEW" && readiness.approval_state === "CURRENT" && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={working}
+                      onClick={() => handleAcknowledge(f.finding_id)}
+                    >
+                      Akui Temuan
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <div className="alert alert-success">
+            <div className="alert-body">
+              <CheckCircle2 size={18} className="alert-icon" aria-hidden="true" />
+              <span>Tidak ada temuan penghambat. Proyek Anda lulus seluruh validasi inti.</span>
+            </div>
           </div>
         )}
       </section>
 
       <section className="panel stack-md">
-        <h2 style={{ margin: 0, fontSize: 18 }}>Buat &amp; Verifikasi Folder Handoff</h2>
-        <div className="field-group" style={{ maxWidth: 420 }}>
+        <div className="stack-xs">
+          <h2 className="section-title">Buat &amp; Verifikasi Folder Handoff</h2>
+          <p className="text-secondary">
+            Folder handoff menyalin seluruh spesifikasi yang sudah disetujui bersama manifest hash
+            SHA-256 agar AI coding agent menerima spesifikasi yang utuh dan terverifikasi.
+          </p>
+        </div>
+
+        <div className="field-group form-narrow">
           <label htmlFor="handoff-dest" className="field-label">
             Nama folder tujuan handoff
           </label>
           <input
             id="handoff-dest"
-            className="input"
+            className="input mono-text"
             value={destName}
             onChange={(e) => {
               setDestName(e.target.value);
@@ -204,72 +229,82 @@ export function HandoffPage({ project }: HandoffPageProps) {
         </div>
 
         <div className="row-wrap">
-          <button type="button" className="btn" disabled={working} onClick={handlePreview}>
-            Lihat Pratinjau Isi Paket
+          <button type="button" className="btn btn-soft" disabled={working} onClick={handlePreview}>
+            <FolderOutput size={15} aria-hidden="true" /> Lihat Pratinjau Isi Paket
           </button>
           <button type="button" className="btn" disabled={working} onClick={handleVerify}>
-            <ShieldCheck size={15} /> Verifikasi Paket yang Ada
+            <ShieldCheck size={15} aria-hidden="true" /> Verifikasi Paket yang Ada
           </button>
         </div>
 
         {preview && (
           <div className="panel-muted stack-md" data-testid="handoff-preview">
             <div className="row-between">
-              <strong>Pratinjau Paket: {preview.destination}</strong>
+              <strong className="subsection-title">Pratinjau Paket: {preview.destination}</strong>
               <StatusBadge status={preview.readiness} />
             </div>
-            <div style={{ fontSize: 13 }}>
+            <div className="text-secondary">
               Akan disertakan: <strong>{preview.included.length} file</strong> • Dikecualikan:{" "}
               <strong>{preview.excluded.length} item</strong>
             </div>
 
             {isReady ? (
               <div className="stack-sm">
-                <label htmlFor="handoff-confirm" className="field-label">
-                  Ketik konfirmasi persis: <code>{preview.confirmation_phrase}</code>
-                </label>
-                <input
-                  id="handoff-confirm"
-                  className="input"
-                  value={confirmPhrase}
-                  onChange={(e) => setConfirmPhrase(e.target.value)}
-                />
+                <div className="field-group form-narrow">
+                  <label htmlFor="handoff-confirm" className="field-label">
+                    Ketik konfirmasi persis: <code className="mono-text">{preview.confirmation_phrase}</code>
+                  </label>
+                  <input
+                    id="handoff-confirm"
+                    className="input mono-text"
+                    value={confirmPhrase}
+                    onChange={(e) => setConfirmPhrase(e.target.value)}
+                  />
+                </div>
                 <div>
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn btn-primary btn-lg"
                     disabled={working || confirmPhrase.trim() !== preview.confirmation_phrase}
                     onClick={handleCreate}
                   >
-                    <PackageCheck size={16} /> Buat Paket Handoff Terverifikasi
+                    <PackageCheck size={17} aria-hidden="true" /> Buat Paket Handoff Terverifikasi
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="alert alert-warning">
-                <span>
-                  Pembuatan paket handoff dinonaktifkan sampai seluruh dokumen wajib disetujui,
-                  approval proyek berstatus CURRENT, dan status kesiapan menjadi READY.
-                </span>
+              <div className="alert alert-warning" role="status">
+                <div className="alert-body">
+                  <AlertTriangle size={18} className="alert-icon" aria-hidden="true" />
+                  <span>
+                    Pembuatan paket handoff dinonaktifkan sampai seluruh dokumen wajib disetujui,
+                    approval proyek berstatus CURRENT, dan status kesiapan menjadi READY.
+                  </span>
+                </div>
               </div>
             )}
           </div>
         )}
 
         {createdResult && (
-          <div className="alert alert-success" style={{ flexDirection: "column" }} data-testid="handoff-created">
-            <div className="row-wrap">
-              <CheckCircle2 size={18} />
+          <div className="alert alert-success alert-col" role="status" data-testid="handoff-created">
+            <div className="alert-body">
+              <CheckCircle2 size={18} className="alert-icon" aria-hidden="true" />
               <strong>Paket Handoff Siap Digunakan!</strong>
             </div>
-            <span>Lokasi folder: <code>{createdResult.destination}</code></span>
+            <span>
+              Lokasi folder: <code className="mono-text">{createdResult.destination}</code>
+            </span>
             <span>Jumlah file terverifikasi: {createdResult.file_count}</span>
           </div>
         )}
 
         {verifyResult && (
-          <div className="alert alert-info" style={{ flexDirection: "column" }} data-testid="handoff-verified">
-            <strong>Hasil Verifikasi Paket</strong>
+          <div className="alert alert-info alert-col" role="status" data-testid="handoff-verified">
+            <div className="alert-body">
+              <ShieldCheck size={18} className="alert-icon" aria-hidden="true" />
+              <strong>Hasil Verifikasi Paket</strong>
+            </div>
             <span>Integritas hash paket: {verifyResult.verified ? "COCOK" : "GAGAL"}</span>
             <span>
               Kecocokan dengan sumber proyek saat ini:{" "}
@@ -279,7 +314,9 @@ export function HandoffPage({ project }: HandoffPageProps) {
                   ? "BERUBAH"
                   : "Tidak diperiksa"}
             </span>
-            <span>Lokasi: <code>{verifyResult.handoff_path}</code></span>
+            <span>
+              Lokasi: <code className="mono-text">{verifyResult.handoff_path}</code>
+            </span>
           </div>
         )}
       </section>

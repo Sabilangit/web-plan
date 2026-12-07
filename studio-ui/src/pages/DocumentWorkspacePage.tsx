@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Check, Edit3, Eye, History, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, Edit3, Eye, History, Sparkles } from "lucide-react";
 import { ApiError, studioApi } from "../api/client";
 import { DocumentGroup, ProjectSummary, SessionInfo } from "../types/studio";
 import { MarkdownView } from "../components/Common/MarkdownView";
@@ -65,6 +65,7 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
 
   const handleSelect = (relPath: string) => {
     setSelectedPath(relPath);
+    setSuccess(null);
     void loadDoc(relPath);
   };
 
@@ -138,82 +139,88 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
   return (
     <div className="stack-lg">
       <div className="page-header">
-        <h1 className="page-title">Dokumen Perencanaan Proyek</h1>
-        <p className="page-subtitle">
-          Dokumen dikelompokkan sesuai alur perencanaan agar mudah dipahami tanpa istilah teknis
-          yang membingungkan.
-        </p>
+        <div className="page-header-copy">
+          <span className="page-eyebrow">Langkah 04 • Ruang Dokumen</span>
+          <h1 className="page-title">Dokumen Perencanaan Proyek</h1>
+          <p className="page-subtitle">
+            Semua dokumen dikelompokkan berdasarkan tahap perencanaan agar mudah dibaca, disunting,
+            dan disetujui tanpa perlu mengedit file mentah secara terpisah.
+          </p>
+        </div>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
       {success && <SuccessBanner message={success} onDismiss={() => setSuccess(null)} />}
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 320px) minmax(0, 1fr)", gap: 20, alignItems: "start" }}>
-        <aside className="panel stack-md" style={{ padding: 16 }}>
-          {groups.map((grp) => (
-            <div key={grp.group_id} className="stack-sm">
-              <strong style={{ fontSize: 13 }}>{grp.title}</strong>
-              {grp.documents.map((doc) => {
-                const isActive = doc.relative_path === selectedPath;
-                return (
-                  <button
-                    key={doc.relative_path}
-                    type="button"
-                    className={`choice-card ${isActive ? "selected" : ""}`}
-                    style={{ padding: "10px 12px" }}
-                    onClick={() => handleSelect(doc.relative_path)}
-                  >
-                    <div className="stack-sm" style={{ gap: 4, width: "100%" }}>
-                      <div className="row-between">
-                        <strong style={{ fontSize: 13 }}>{doc.title}</strong>
-                      </div>
+      <div className="doc-workspace-grid">
+        <aside className="panel doc-stage-sidebar stack-md" aria-label="Daftar tahap dan dokumen proyek">
+          {groups.map((grp) => {
+            const approvedInGroup = grp.documents.filter((d) => d.status === "DISETUJUI").length;
+            return (
+              <div key={grp.group_id} className="stack-xs">
+                <div className="doc-stage-header">
+                  <span>{grp.title}</span>
+                  <span className="text-xs">
+                    {approvedInGroup}/{grp.documents.length}
+                  </span>
+                </div>
+                {grp.documents.map((doc) => {
+                  const isActive = doc.relative_path === selectedPath;
+                  return (
+                    <button
+                      key={doc.relative_path}
+                      type="button"
+                      className={`doc-nav-item ${isActive ? "selected" : ""}`}
+                      aria-current={isActive ? "true" : undefined}
+                      onClick={() => handleSelect(doc.relative_path)}
+                    >
+                      <strong className="subsection-title">{doc.title}</strong>
                       <div className="row-between">
                         <StatusBadge status={doc.status} />
                         {doc.requirement === "N/A" && (
-                          <span style={{ fontSize: 11, color: "var(--ink-muted)" }}>Opsional/Lewati</span>
+                          <span className="text-xs">Opsional</span>
                         )}
                       </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
         </aside>
 
-        <section className="panel stack-md">
+        <section className="panel stack-md" aria-live="polite">
           {loading ? (
             <LoadingState message="Membuka isi dokumen..." />
           ) : docDetail ? (
             <>
               <div className="row-between">
-                <div className="stack-sm" style={{ gap: 4 }}>
+                <div className="stack-xs">
                   <div className="row-wrap">
-                    <h2 style={{ margin: 0, fontSize: 20 }}>{docDetail.title}</h2>
+                    <h2 className="section-title">{docDetail.title}</h2>
                     <StatusBadge status={docDetail.status} />
                   </div>
-                  <span style={{ fontSize: 13, color: "var(--ink-secondary)" }}>
-                    {docDetail.plain_desc}
-                  </span>
+                  <span className="text-secondary">{docDetail.plain_desc}</span>
                 </div>
                 <div className="row-wrap">
                   <button
                     type="button"
                     className="btn btn-sm"
+                    aria-expanded={showHistory}
                     onClick={() => setShowHistory((v) => !v)}
                   >
-                    <History size={14} /> Riwayat ({docDetail.history.length})
+                    <History size={14} aria-hidden="true" /> Riwayat ({docDetail.history.length})
                   </button>
                   <button
                     type="button"
                     className="btn btn-sm"
                     onClick={() => setEditing((v) => !v)}
                   >
-                    {editing ? <Eye size={14} /> : <Edit3 size={14} />}
+                    {editing ? <Eye size={14} aria-hidden="true" /> : <Edit3 size={14} aria-hidden="true" />}
                     {editing ? "Mode Baca" : "Edit Manual"}
                   </button>
-                  <button type="button" className="btn btn-sm" onClick={handleAskAiRevise}>
-                    <Sparkles size={14} /> Minta AI Revisi
+                  <button type="button" className="btn btn-soft btn-sm" onClick={handleAskAiRevise}>
+                    <Sparkles size={14} aria-hidden="true" /> Minta AI Revisi
                   </button>
                   {docDetail.status !== "DISETUJUI" && docDetail.status !== "DILEWATI (TIDAK RELEVAN)" && (
                     <button
@@ -222,25 +229,37 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
                       disabled={saving}
                       onClick={handleApproveDoc}
                     >
-                      <Check size={14} /> Setujui Dokumen
+                      <Check size={14} aria-hidden="true" /> Setujui Dokumen
                     </button>
                   )}
                 </div>
               </div>
 
               {docDetail.placeholder_count > 0 && (
-                <div className="alert alert-warning">
-                  <span>
-                    Masih ada <strong>{docDetail.placeholder_count} bagian template</strong> yang
-                    belum terisi (mis. baris {docDetail.placeholder_lines.slice(0, 5).join(", ")}).
-                  </span>
+                <div className="alert alert-warning" role="status">
+                  <div className="alert-body">
+                    <AlertTriangle size={17} className="alert-icon" aria-hidden="true" />
+                    <span>
+                      Masih ada <strong>{docDetail.placeholder_count} bagian template</strong> yang
+                      belum terisi (mis. baris {docDetail.placeholder_lines.slice(0, 5).join(", ")}).
+                    </span>
+                  </div>
                 </div>
               )}
 
               {conflictData && (
-                <div className="alert alert-error" style={{ flexDirection: "column" }} data-testid="doc-conflict-banner">
-                  <strong>Konflik Perubahan Terdeteksi</strong>
-                  <span>{conflictData.message} File di disk tidak ditimpa otomatis.</span>
+                <div
+                  className="alert alert-error alert-col"
+                  role="alert"
+                  data-testid="doc-conflict-banner"
+                >
+                  <div className="alert-body">
+                    <AlertTriangle size={18} className="alert-icon" aria-hidden="true" />
+                    <div className="stack-xs">
+                      <strong>Konflik Perubahan Terdeteksi</strong>
+                      <span>{conflictData.message} File di disk tidak ditimpa otomatis.</span>
+                    </div>
+                  </div>
                   <div className="row-wrap">
                     <button
                       type="button"
@@ -259,15 +278,19 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
 
               {showHistory && (
                 <div className="panel-muted stack-sm">
-                  <strong>Riwayat Snapshot Perubahan</strong>
-                  {docDetail.history.map((h) => (
-                    <div key={h.id} className="row-between" style={{ fontSize: 13 }}>
-                      <span>
-                        {h.summary} ({h.actor})
-                      </span>
-                      <span style={{ color: "var(--ink-muted)" }}>{h.created_at}</span>
-                    </div>
-                  ))}
+                  <strong className="subsection-title">Riwayat Snapshot Perubahan</strong>
+                  {docDetail.history.length === 0 ? (
+                    <span className="text-muted">Belum ada snapshot tersimpan untuk dokumen ini.</span>
+                  ) : (
+                    docDetail.history.map((h) => (
+                      <div key={h.id} className="row-between text-secondary">
+                        <span>
+                          {h.summary} <span className="text-muted">({h.actor})</span>
+                        </span>
+                        <span className="text-xs mono-text">{h.created_at}</span>
+                      </div>
+                    ))
+                  )}
                 </div>
               )}
 
@@ -275,9 +298,8 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
                 <div className="stack-md">
                   <textarea
                     aria-label="Editor isi dokumen"
-                    className="textarea"
+                    className="textarea textarea-code"
                     rows={18}
-                    style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}
                     value={draftContent}
                     onChange={(e) => setDraftContent(e.target.value)}
                   />
@@ -288,7 +310,7 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
                       disabled={saving}
                       onClick={handleSave}
                     >
-                      Simpan Perubahan
+                      {saving ? "Menyimpan..." : "Simpan Perubahan"}
                     </button>
                     <button
                       type="button"
@@ -303,7 +325,7 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
                   </div>
                 </div>
               ) : (
-                <div className="panel-muted">
+                <div className="doc-reader-surface">
                   <MarkdownView content={docDetail.content} />
                 </div>
               )}

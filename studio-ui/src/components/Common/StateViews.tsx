@@ -1,30 +1,38 @@
 import React from "react";
-import { AlertCircle, CheckCircle2, FolderOpen, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, FolderOpen } from "lucide-react";
 
 export function LoadingState({ message = "Memuat data..." }: { message?: string }) {
   return (
-    <div className="panel row-wrap" role="status" aria-live="polite">
-      <Loader2 size={18} className="spin" />
-      <span>{message}</span>
+    <div className="panel stack-md" role="status" aria-busy="true" aria-live="polite">
+      <div className="skeleton-line skeleton-title" aria-hidden="true" />
+      <div className="stack-sm" aria-hidden="true">
+        <div className="skeleton-line" />
+        <div className="skeleton-line skeleton-block" />
+      </div>
+      <span className="text-muted">{message}</span>
     </div>
   );
 }
 
 export function EmptyState({
+  icon,
   title,
   description,
   action,
 }: {
+  icon?: React.ReactNode;
   title: string;
   description: string;
   action?: React.ReactNode;
 }) {
   return (
-    <div className="panel stack-md" style={{ textAlign: "center", alignItems: "center", padding: "36px 24px" }}>
-      <FolderOpen size={32} color="var(--ink-muted)" />
-      <div className="stack-sm" style={{ maxWidth: 480 }}>
-        <h3 style={{ margin: 0 }}>{title}</h3>
-        <p style={{ margin: 0, color: "var(--ink-secondary)" }}>{description}</p>
+    <div className="panel stack-md empty-state" role="status">
+      <div className="empty-state-icon" aria-hidden="true">
+        {icon ?? <FolderOpen size={26} />}
+      </div>
+      <div className="stack-xs empty-state-copy">
+        <h3 className="section-title">{title}</h3>
+        <p className="text-secondary">{description}</p>
       </div>
       {action}
     </div>
@@ -42,8 +50,8 @@ export function ErrorBanner({
 }) {
   return (
     <div className="alert alert-error" role="alert">
-      <div className="row-wrap" style={{ alignItems: "flex-start" }}>
-        <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+      <div className="alert-body">
+        <AlertCircle size={18} className="alert-icon" aria-hidden="true" />
         <span>{message}</span>
       </div>
       <div className="row-wrap">
@@ -64,9 +72,9 @@ export function ErrorBanner({
 
 export function SuccessBanner({ message, onDismiss }: { message: string; onDismiss?: () => void }) {
   return (
-    <div className="alert alert-success" role="status">
-      <div className="row-wrap" style={{ alignItems: "flex-start" }}>
-        <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+    <div className="alert alert-success" role="status" aria-live="polite">
+      <div className="alert-body">
+        <CheckCircle2 size={18} className="alert-icon" aria-hidden="true" />
         <span>{message}</span>
       </div>
       {onDismiss && (

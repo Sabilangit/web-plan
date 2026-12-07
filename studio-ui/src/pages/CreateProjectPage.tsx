@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Sparkles, CheckCircle2 } from "lucide-react";
+import { Check, CheckCircle2, FolderPlus, Sparkles } from "lucide-react";
 import { studioApi } from "../api/client";
 import { PrivacyMode, ProjectSummary, SessionInfo, Tier } from "../types/studio";
 import { ErrorBanner } from "../components/Common/StateViews";
@@ -17,6 +17,36 @@ function slugifyName(input: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 48);
 }
+
+const TIER_OPTIONS: Array<{
+  id: Tier;
+  tag: string;
+  title: string;
+  desc: string;
+  docs: string;
+}> = [
+  {
+    id: "Lite",
+    tag: "Paling Ringkas",
+    title: "Cepat & Ringkas (Lite)",
+    desc: "Website informasi, profil usaha, portofolio, atau halaman promosi tanpa login.",
+    docs: "8 dokumen inti",
+  },
+  {
+    id: "Standard",
+    tag: "Paling Populer",
+    title: "Aplikasi Kerja & Data (Standard)",
+    desc: "Aplikasi dengan login pengguna, penyimpanan data, dashboard, atau pengelolaan tugas.",
+    docs: "16 dokumen",
+  },
+  {
+    id: "Full",
+    tag: "Skala Penuh",
+    title: "Skala Lengkap (Full)",
+    desc: "Toko online dengan checkout/pembayaran, SaaS berlangganan, atau banyak peran pengguna.",
+    docs: "17 dokumen lengkap",
+  },
+];
 
 export function CreateProjectPage({ onCreated, onCancel }: CreateProjectPageProps) {
   const [displayName, setDisplayName] = useState("");
@@ -114,51 +144,59 @@ export function CreateProjectPage({ onCreated, onCancel }: CreateProjectPageProp
   return (
     <div className="stack-lg">
       <div className="page-header">
-        <h1 className="page-title">Buat Proyek Perencanaan Baru</h1>
-        <p className="page-subtitle">
-          Ceritakan ide Anda terlebih dahulu. Tidak perlu memikirkan istilah teknis — sistem akan
-          membantu memilihkan paket dokumen yang paling sederhana dan sesuai.
-        </p>
+        <div className="page-header-copy">
+          <span className="page-eyebrow">
+            <FolderPlus size={14} aria-hidden="true" />
+            Langkah Awal Proyek
+          </span>
+          <h1 className="page-title">Buat Proyek Perencanaan Baru</h1>
+          <p className="page-subtitle">
+            Ceritakan ide Anda terlebih dahulu. Tidak perlu memikirkan istilah teknis — sistem akan
+            membantu memilihkan paket dokumen yang paling sederhana dan sesuai.
+          </p>
+        </div>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
 
-      <form className="panel stack-md" onSubmit={handlePreview}>
-        <div className="field-group">
-          <label htmlFor="project-name" className="field-label">
-            1. Apa nama website atau aplikasi yang ingin dibuat?
-          </label>
-          <input
-            id="project-name"
-            className="input"
-            type="text"
-            placeholder="Contoh: Toko Kue Harmoni"
-            value={displayName}
-            onChange={(e) => handleNameChange(e.target.value)}
-            required
-          />
-        </div>
+      <form className="panel stack-lg" onSubmit={handlePreview}>
+        <div className="split-grid">
+          <div className="field-group">
+            <label htmlFor="project-name" className="field-label">
+              1. Apa nama website atau aplikasi yang ingin dibuat?
+            </label>
+            <input
+              id="project-name"
+              className="input"
+              type="text"
+              placeholder="Contoh: Toko Kue Harmoni"
+              value={displayName}
+              onChange={(e) => handleNameChange(e.target.value)}
+              required
+            />
+          </div>
 
-        <div className="field-group">
-          <label htmlFor="project-slug" className="field-label">
-            Nama folder proyek (huruf kecil, angka, tanda hubung)
-          </label>
-          <input
-            id="project-slug"
-            className="input"
-            type="text"
-            placeholder="contoh: toko-kue-harmoni"
-            value={slug}
-            onChange={(e) => {
-              setSlugEdited(true);
-              setSlug(e.target.value);
-              setPreview(null);
-            }}
-            required
-          />
-          <span className="field-help">
-            Proyek hanya akan dibuat di dalam folder kerja lokal yang diizinkan.
-          </span>
+          <div className="field-group">
+            <label htmlFor="project-slug" className="field-label">
+              Nama folder proyek (huruf kecil, angka, tanda hubung)
+            </label>
+            <input
+              id="project-slug"
+              className="input mono-text"
+              type="text"
+              placeholder="contoh: toko-kue-harmoni"
+              value={slug}
+              onChange={(e) => {
+                setSlugEdited(true);
+                setSlug(e.target.value);
+                setPreview(null);
+              }}
+              required
+            />
+            <span className="field-help">
+              Proyek hanya dibuat di dalam folder kerja lokal yang diizinkan.
+            </span>
+          </div>
         </div>
 
         <div className="field-group">
@@ -176,22 +214,23 @@ export function CreateProjectPage({ onCreated, onCancel }: CreateProjectPageProp
               setPreview(null);
             }}
           />
-          <div>
-            <button type="button" className="btn btn-sm" onClick={handleRecommend}>
-              <Sparkles size={15} />
+          <div className="row-wrap">
+            <button type="button" className="btn btn-soft btn-sm" onClick={handleRecommend}>
+              <Sparkles size={15} aria-hidden="true" />
               Minta Rekomendasi Skala Paket dari Ide Ini
             </button>
           </div>
         </div>
 
         {recommendation && (
-          <div className="alert alert-info" style={{ flexDirection: "column" }}>
+          <div className="alert alert-info alert-col" role="status">
             <div className="row-wrap">
+              <Sparkles size={16} aria-hidden="true" />
               <strong>Rekomendasi: {recommendation.title}</strong>
               <span className="badge badge-info">{recommendation.document_count} dokumen</span>
             </div>
-            <p style={{ margin: 0, fontSize: 14 }}>{recommendation.reason_plain}</p>
-            <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13 }}>
+            <p className="text-secondary">{recommendation.reason_plain}</p>
+            <ul className="compact-list">
               {recommendation.highlights.map((h, i) => (
                 <li key={i}>{h}</li>
               ))}
@@ -201,45 +240,37 @@ export function CreateProjectPage({ onCreated, onCancel }: CreateProjectPageProp
 
         <div className="field-group">
           <span className="field-label">3. Pilih skala perencanaan</span>
-          <div className="split-grid">
-            {(
-              [
-                {
-                  id: "Lite" as Tier,
-                  title: "Cepat & Ringkas (Lite)",
-                  desc: "Website informasi, profil usaha, portofolio, atau halaman promosi tanpa login.",
-                },
-                {
-                  id: "Standard" as Tier,
-                  title: "Aplikasi Kerja & Data (Standard)",
-                  desc: "Aplikasi dengan login pengguna, penyimpanan data, dashboard, atau pengelolaan tugas.",
-                },
-                {
-                  id: "Full" as Tier,
-                  title: "Skala Lengkap (Full)",
-                  desc: "Toko online dengan checkout/pembayaran, SaaS berlangganan, atau banyak peran pengguna.",
-                },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                className={`choice-card ${tier === opt.id ? "selected" : ""}`}
-                onClick={() => {
-                  setTier(opt.id);
-                  setPreview(null);
-                }}
-              >
-                <div className="stack-sm" style={{ gap: 4 }}>
-                  <strong>{opt.title}</strong>
-                  <span style={{ fontSize: 13, color: "var(--ink-secondary)" }}>{opt.desc}</span>
-                </div>
-              </button>
-            ))}
+          <div className="three-col-grid" role="radiogroup" aria-label="Pilih skala perencanaan">
+            {TIER_OPTIONS.map((opt) => {
+              const selected = tier === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  className={`choice-card ${selected ? "selected" : ""}`}
+                  onClick={() => {
+                    setTier(opt.id);
+                    setPreview(null);
+                  }}
+                >
+                  <div className="stack-xs">
+                    <div className="row-between">
+                      <span className={selected ? "badge badge-accent" : "badge"}>{opt.tag}</span>
+                      {selected && <Check size={15} color="var(--accent-primary)" aria-hidden="true" />}
+                    </div>
+                    <strong>{opt.title}</strong>
+                    <span className="text-muted">{opt.desc}</span>
+                    <span className="text-xs">{opt.docs}</span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="field-group">
+        <div className="field-group form-narrow">
           <label htmlFor="privacy-select" className="field-label">
             4. Pengaturan awal privasi folder proyek
           </label>
@@ -269,21 +300,23 @@ export function CreateProjectPage({ onCreated, onCancel }: CreateProjectPageProp
       </form>
 
       {preview && (
-        <section className="panel stack-md" data-testid="init-preview-panel">
-          <h2 style={{ margin: 0, fontSize: 18 }}>Konfirmasi Pembuatan Proyek</h2>
-          <p style={{ margin: 0, color: "var(--ink-secondary)" }}>
-            Akan dibuat <strong>{preview.file_count} file</strong> template paket{" "}
-            <strong>{preview.tier}</strong> ({preview.required.length} dokumen wajib) di folder{" "}
-            <code>{preview.destination}</code>. Template utama tetap aman dan belum ada dokumen yang
-            disetujui otomatis.
+        <section className="panel panel-hero stack-md" data-testid="init-preview-panel">
+          <div className="row-between">
+            <h2 className="section-title">Konfirmasi Pembuatan Proyek</h2>
+            <span className="badge badge-accent">Paket {preview.tier}</span>
+          </div>
+          <p className="text-secondary">
+            Akan dibuat <strong>{preview.file_count} file</strong> template ({preview.required.length}{" "}
+            dokumen wajib) di folder <code className="mono-text">{preview.destination}</code>. Template
+            utama tetap aman dan belum ada dokumen yang disetujui otomatis.
           </p>
-          <div className="field-group">
+          <div className="field-group form-narrow">
             <label htmlFor="confirm-phrase" className="field-label">
               Kalimat konfirmasi ({preview.confirmation_phrase})
             </label>
             <input
               id="confirm-phrase"
-              className="input"
+              className="input mono-text"
               value={confirmationInput}
               onChange={(e) => setConfirmationInput(e.target.value)}
             />
@@ -291,11 +324,11 @@ export function CreateProjectPage({ onCreated, onCancel }: CreateProjectPageProp
           <div className="row-wrap">
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary btn-lg"
               disabled={loading || confirmationInput.trim() !== preview.confirmation_phrase}
               onClick={handleConfirmCreate}
             >
-              <CheckCircle2 size={16} />
+              <CheckCircle2 size={17} aria-hidden="true" />
               Buat Proyek Sekarang
             </button>
           </div>
