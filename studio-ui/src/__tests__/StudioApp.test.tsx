@@ -12,6 +12,11 @@ import { DocumentWorkspacePage } from "../pages/DocumentWorkspacePage";
 import { ProjectOverviewPage } from "../pages/ProjectOverviewPage";
 import { ReferencesPage } from "../pages/ReferencesPage";
 import { GlobalContextPage } from "../pages/GlobalContextPage";
+import { ExamplesPage } from "../pages/ExamplesPage";
+import { GlossaryModal } from "../components/Common/GlossaryModal";
+import { DesignSystemPreview } from "../components/Common/DesignSystemPreview";
+import { StructuredDocEditor } from "../components/Common/StructuredDocEditor";
+import { TraceabilityGraph } from "../components/Common/TraceabilityGraph";
 import { InterviewQuestion, ProjectSummary, SessionInfo } from "../types/studio";
 
 function mockJsonResponse(data: unknown, status = 200) {
@@ -1014,5 +1019,284 @@ describe("Web Plan Studio Frontend", () => {
     expect(screen.getByText(/Silakan baca 17-coding-handoff\.md/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Salin Prompt Coding/i }));
     expect(await screen.findByText(/Prompt kickoff coding tersalin/i)).toBeInTheDocument();
+  });
+
+  it("renders ExamplesPage and GlossaryModal search cleanly", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url.endsWith("/api/examples")) {
+        return mockJsonResponse({
+          examples: [
+            {
+              slug: "kopi-senja",
+              display_name: "Kopi Senja",
+              tier: "Lite",
+              summary: "Website kedai kopi lokal",
+              documents: ["01-project-brief.md"],
+            },
+          ],
+        });
+      }
+      if (url.includes("/api/examples/kopi-senja/01-project-brief.md")) {
+        return mockJsonResponse({
+          example_slug: "kopi-senja",
+          doc_name: "01-project-brief.md",
+          content: "# Project Brief Kopi Senja\nKedai kopi hangat.",
+        });
+      }
+      if (url.endsWith("/api/glossary")) {
+        return mockJsonResponse({
+          items: [
+            { term: "MVP", definition: "Versi paling ringkas dengan fitur inti." },
+            { term: "Handoff", definition: "Paket spesifikasi siap coding." },
+          ],
+        });
+      }
+      return mockJsonResponse({});
+    });
+
+    render(<ExamplesPage />);
+    expect(await screen.findByText(/Project Brief Kopi Senja/i)).toBeInTheDocument();
+
+    const onClose = vi.fn();
+    render(<GlossaryModal open={true} onClose={onClose} />);
+    expect(await screen.findByText(/Versi paling ringkas/i)).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText(/Contoh: Tier, MVP/i), "Handoff");
+    expect(screen.getByText(/Paket spesifikasi siap coding/i)).toBeInTheDocument();
+  });
+
+  it("protects unsaved edits and supports snapshot diff/restore in DocumentWorkspacePage", async () => {
+    const user = userEvent.setup();
+    let restored = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const url = String(input);
+      if (url.endsWith("/documents")) {
+        return mockJsonResponse({
+          project_slug: "kopi-baru",
+          tier: "Lite",
+          groups: [
+            {
+              group_id: "ide_pengguna",
+              title: "1. Ide & Target Pengguna",
+              description: "Desc",
+              documents: [
+                {
+                  number: 1,
+                  relative_path: "01-project-brief.md",
+                  title: "Ringkasan Ide",
+                  plain_desc: "Brief",
+                  group_id: "ide_pengguna",
+                  group_title: "1. Ide & Target Pengguna",
+                  requirement: "Required",
+                  exists: true,
+                  status: "MENUNGGU PERSETUJUAN",
+                  placeholder_count: 0,
+                  sha256: "abc",
+                  unconfirmed_assumptions_count: 0,
+                },
+                {
+                  number: 3,
+                  relative_path: "03-user-personas.md",
+                  title: "Profil Pengguna",
+                  plain_desc: "Persona",
+                  group_id: "ide_pengguna",
+                  group_title: "1. Ide & Target Pengguna",
+                  requirement: "Required",
+                  exists: true,
+                  status: "BELUM DIISI",
+                  placeholder_count: 1,
+                  sha256: "xyz",
+                  unconfirmed_assumptions_count: 0,
+                },
+              ],
+            },
+          ],
+          documents: [],
+          summary: { required_total: 8, required_approved: 0, awaiting_approval: 1, completion_percent: 0 },
+        });
+      }
+      if (url.includes("/snapshots/snap_1/restore") && init?.method === "POST") {
+        restored = true;
+        return mockJsonResponse({ restored: true, snapshot_id: "snap_1" });
+      }
+      if (url.includes("/snapshots/snap_1")) {
+        return mockJsonResponse({
+          snapshot: {
+            id: "snap_1",
+            relative_path: "01-project-brief.md",
+            sha256: "old",
+            status: "SEDANG DIBAHAS",
+            summary: "Versi Lama",
+            actor: "user",
+            content: "# Versi Lama",
+            created_at: "2026-12-06T00:00:00Z",
+          },
+          diff: "-# Versi Baru\n+# Versi Lama",
+          has_diff: true,
+        });
+      }
+      if (url.includes("/documents/01-project-brief.md")) {
+        return mockJsonResponse({
+          relative_path: "01-project-brief.md",
+          title: "Ringkasan Ide",
+          plain_desc: "Brief",
+          status: "MENUNGGU PERSETUJUAN",
+          sha256: "abc",
+          content: restored ? "# Versi Lama" : "# Versi Baru",
+          placeholder_count: 0,
+          placeholder_lines: [],
+          classifications: {},
+          history: [
+            {
+              id: "snap_1",
+              sha256: "old",
+              status: "SEDANG DIBAHAS",
+              summary: "Versi Lama",
+              actor: "user",
+              created_at: "2026-12-06T00:00:00Z",
+            },
+          ],
+        });
+      }
+      return mockJsonResponse({});
+    });
+
+    render(<DocumentWorkspacePage project={sampleProject} session={null} />);
+    await screen.findByText("Versi Baru");
+
+    // History diff & restore
+    await user.click(screen.getByRole("button", { name: /Riwayat \(1\)/i }));
+    await user.click(screen.getByRole("button", { name: /Lihat Diff/i }));
+    expect(await screen.findByText(/\+# Versi Lama/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Pulihkan/i }));
+    await waitFor(() => expect(restored).toBe(true));
+
+    // Unsaved changes guard when switching document
+    await user.click(screen.getByRole("button", { name: /Edit Manual/i }));
+    await user.type(screen.getByLabelText(/Editor isi dokumen/i), " tambahan");
+    await user.click(screen.getByRole("button", { name: /Profil Pengguna/i }));
+    expect(await screen.findByTestId("unsaved-guard-banner")).toBeInTheDocument();
+  });
+
+  it("shows document approval queue, conditional approval, and traceability in ReviewApprovalPage", async () => {
+    const user = userEvent.setup();
+    const onOpenDoc = vi.fn();
+    let conditionalApproved = false;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes("/approve-conditional")) {
+        conditionalApproved = true;
+        return mockJsonResponse({ approved: true });
+      }
+      if (url.includes("/traceability")) {
+        return mockJsonResponse({
+          state: "PASS",
+          nodes: [{ node_id: "GOAL-01", kind: "goal", path: "01-project-brief.md" }],
+          edges: [],
+          findings: [],
+        });
+      }
+      if (url.includes("/review")) {
+        return mockJsonResponse({
+          change_review: {
+            approval_state: "MISSING",
+            baseline_available: false,
+            modified: [],
+            added: [],
+            deleted: [],
+            impacts: [],
+            findings: [],
+          },
+          decisions: [],
+          assumptions: [
+            { relative_path: "01-project-brief.md", line: 9, tag: "ASUMSI", text: "[ASUMSI] Fokus mobile" },
+          ],
+          documents: [
+            {
+              number: 1,
+              relative_path: "01-project-brief.md",
+              title: "Ringkasan Ide",
+              plain_desc: "Brief",
+              group_id: "ide",
+              group_title: "Ide",
+              requirement: "Required",
+              exists: true,
+              status: "MENUNGGU PERSETUJUAN",
+              placeholder_count: 0,
+              sha256: "abc",
+              unconfirmed_assumptions_count: 0,
+            },
+          ],
+          conditional: {
+            state: conditionalApproved ? "APPROVED" : "PENDING",
+            api_required: false,
+            declaration: { decision_id: "DEC-002" },
+          },
+          approval_details: {
+            approval_state: "MISSING",
+            message: "Belum disetujui",
+            fingerprint: "sha256:" + "b".repeat(64),
+            file_count: 10,
+          },
+        });
+      }
+      return mockJsonResponse({});
+    });
+
+    render(<ReviewApprovalPage project={sampleProject} onOpenDocument={onOpenDoc} />);
+    expect(await screen.findByTestId("review-document-queue")).toBeInTheDocument();
+    expect(screen.getByTestId("conditional-approval-panel")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Setujui Keputusan Kondisional/i }));
+    await waitFor(() => expect(conditionalApproved).toBe(true));
+
+    await user.click(screen.getByRole("button", { name: /Buka & Perbaiki/i }));
+    expect(onOpenDoc).toHaveBeenCalledWith("01-project-brief.md");
+
+    await user.click(screen.getByRole("button", { name: /Lihat Peta Keterlacakan/i }));
+    expect(await screen.findByText("GOAL-01")).toBeInTheDocument();
+  });
+
+  it("renders DesignSystemPreview swatches, StructuredDocEditor checkboxes, and TraceabilityGraph orphans", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <DesignSystemPreview content={"- Primary: `#0F6B63`\n- Surface: `#F7F5F0`\n- Font: Plus Jakarta Sans"} />
+    );
+    expect(screen.getByTestId("design-system-preview")).toBeInTheDocument();
+    expect(screen.getByText("#0F6B63")).toBeInTheDocument();
+    expect(screen.getByText(/Plus Jakarta Sans/i)).toBeInTheDocument();
+
+    let updatedMd = "";
+    render(
+      <StructuredDocEditor
+        content={"## Tujuan\n- [ ] Profil usaha\n- [x] Kontak WhatsApp\nJawaban: ..."}
+        onChange={(v) => {
+          updatedMd = v;
+        }}
+      />
+    );
+    expect(screen.getByTestId("structured-doc-editor")).toBeInTheDocument();
+    await user.click(screen.getByLabelText(/Profil usaha/i));
+    expect(updatedMd).toContain("- [x] Profil usaha");
+
+    const onOpen = vi.fn();
+    render(
+      <TraceabilityGraph
+        nodes={[
+          { node_id: "GOAL-01", kind: "goal", path: "01-project-brief.md" },
+          { node_id: "FEAT-01", kind: "feature", path: "02-product-requirements.md" },
+          { node_id: "PAGE-99", kind: "page", path: "07-page-specification.md" },
+        ]}
+        edges={[{ from: "GOAL-01", to: "FEAT-01" }]}
+        onOpenDocument={onOpen}
+      />
+    );
+    expect(screen.getByTestId("traceability-visual-graph")).toBeInTheDocument();
+    expect(screen.getByText(/1 elemen belum terhubung/i)).toBeInTheDocument();
+    await user.click(screen.getByText("PAGE-99"));
+    expect(onOpen).toHaveBeenCalledWith("07-page-specification.md");
   });
 });

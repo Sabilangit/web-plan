@@ -1,19 +1,38 @@
 import React, { useEffect, useState } from "react";
-import { AlertTriangle, Check, Edit3, Eye, History, Sparkles } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Columns2,
+  Edit3,
+  Eye,
+  GitCompare,
+  History,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
 import { ApiError, studioApi } from "../api/client";
 import { DocumentGroup, ProjectSummary, SessionInfo } from "../types/studio";
+import { DesignSystemPreview } from "../components/Common/DesignSystemPreview";
 import { MarkdownView } from "../components/Common/MarkdownView";
+import { StructuredDocEditor } from "../components/Common/StructuredDocEditor";
 import { ErrorBanner, LoadingState, SuccessBanner } from "../components/Common/StateViews";
 import { StatusBadge } from "../components/Common/StatusBadge";
 
 interface DocumentWorkspacePageProps {
   project: ProjectSummary;
   session: SessionInfo | null;
+  initialDocumentPath?: string | null;
 }
 
-export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePageProps) {
+export function DocumentWorkspacePage({
+  project,
+  session,
+  initialDocumentPath,
+}: DocumentWorkspacePageProps) {
   const [groups, setGroups] = useState<DocumentGroup[]>([]);
-  const [selectedPath, setSelectedPath] = useState<string>("01-project-brief.md");
+  const [selectedPath, setSelectedPath] = useState<string>(
+    initialDocumentPath || "01-project-brief.md"
+  );
   const [docDetail, setDocDetail] = useState<{
     relative_path: string;
     title: string;
@@ -23,16 +42,33 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
     content: string;
     placeholder_count: number;
     placeholder_lines: number[];
-    history: Array<{ id: string; status: string; summary: string; actor: string; created_at: string }>;
+    history: Array<{
+      id: string;
+      sha256?: string;
+      status: string;
+      summary: string;
+      actor: string;
+      created_at: string;
+    }>;
   } | null>(null);
   const [editing, setEditing] = useState(false);
+  const [editMode, setEditMode] = useState<"markdown" | "form">("markdown");
+  const [splitPreview, setSplitPreview] = useState(true);
   const [draftContent, setDraftContent] = useState("");
+  const [pendingSwitchPath, setPendingSwitchPath] = useState<string | null>(null);
+  const [externalUpdateNotice, setExternalUpdateNotice] = useState(false);
   const [conflictData, setConflictData] = useState<{
     message: string;
     actual_sha256: string;
     disk_content: string;
   } | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [activeDiff, setActiveDiff] = useState<{
+    snapshotId: string;
+    createdAt: string;
+    diff: string;
+    hasDiff: boolean;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +84,8 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
       setLoading(true);
       setError(null);
       setConflictData(null);
+      setExternalUpdateNotice(false);
+      setActiveDiff(null);
       const data = await studioApi.readDocument(project.slug, relPath);
       setDocDetail(data);
       setDraftContent(data.content);
@@ -60,13 +98,61 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
   };
 
   useEffect(() => {
-    void loadList().then(() => loadDoc(selectedPath));
-  }, [project.slug]);
+    const target = initialDocumentPath || selectedPath;
+    setSelectedPath(target);
+    void loadList().then(() => loadDoc(target));
+  }, [project.slug, initialDocumentPath]);
+
+  // Auto-refresh when AI updates documents over SSE
+  useEffect(() => {
+    if (!session?.id || typeof EventSource === "undefined") return;
+    let closed = false;
+    const source = new EventSource(`/api/sessions/${encodeURIComponent(session.id)}/events`, {
+      withCredentials: true,
+    });
+    const onDocUpdated = (raw: MessageEvent) => {
+      if (closed) return;
+      void loadList().catch(() => {});
+      try {
+        const ev = JSON.parse(raw.data) as { payload?: { relative_path?: string } };
+        if (ev.payload?.relative_path === selectedPath) {
+          if (editing) {
+            setExternalUpdateNotice(true);
+          } else {
+            void loadDoc(selectedPath);
+          }
+        }
+      } catch {
+        // ignore parse errors
+      }
+    };
+    source.addEventListener("document.updated", onDocUpdated);
+    return () => {
+      closed = true;
+      source.close();
+    };
+  }, [session?.id, selectedPath, editing]);
+
+  const hasUnsavedChanges = Boolean(editing && docDetail && draftContent !== docDetail.content);
 
   const handleSelect = (relPath: string) => {
+    if (relPath === selectedPath) return;
+    if (hasUnsavedChanges) {
+      setPendingSwitchPath(relPath);
+      return;
+    }
     setSelectedPath(relPath);
     setSuccess(null);
     void loadDoc(relPath);
+  };
+
+  const confirmDiscardAndSwitch = () => {
+    if (!pendingSwitchPath) return;
+    const next = pendingSwitchPath;
+    setPendingSwitchPath(null);
+    setSelectedPath(next);
+    setSuccess(null);
+    void loadDoc(next);
   };
 
   const handleSave = async () => {
@@ -130,9 +216,44 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
         `Tolong bantu tinjau dan lengkapi bagian yang belum selesai di dokumen ${docDetail.title}.`,
         docDetail.relative_path
       );
-      setSuccess("Permintaan revisi dikirim ke konteks sesi AI agent.");
+      setSuccess("Permintaan revisi dikirim dan akan dibaca AI agent di giliran berikutnya.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal mengirim permintaan revisi.");
+    }
+  };
+
+  const handleViewSnapshotDiff = async (snapshotId: string, createdAt: string) => {
+    try {
+      setError(null);
+      const res = await studioApi.readSnapshot(project.slug, snapshotId);
+      setActiveDiff({
+        snapshotId,
+        createdAt,
+        diff: res.diff,
+        hasDiff: res.has_diff,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal membaca perbandingan versi snapshot.");
+    }
+  };
+
+  const handleRestoreSnapshot = async (snapshotId: string) => {
+    if (!docDetail) return;
+    try {
+      setSaving(true);
+      setError(null);
+      await studioApi.restoreSnapshot(project.slug, snapshotId, {
+        base_sha256: docDetail.sha256,
+        summary: "Dipulihkan dari riwayat snapshot di Studio",
+      });
+      setActiveDiff(null);
+      await loadList();
+      await loadDoc(docDetail.relative_path);
+      setSuccess("Versi dokumen berhasil dipulihkan dari snapshot.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal memulihkan versi snapshot.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -143,14 +264,51 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
           <span className="page-eyebrow">Langkah 04 • Ruang Dokumen</span>
           <h1 className="page-title">Dokumen Perencanaan Proyek</h1>
           <p className="page-subtitle">
-            Semua dokumen dikelompokkan berdasarkan tahap perencanaan agar mudah dibaca, disunting,
-            dan disetujui tanpa perlu mengedit file mentah secara terpisah.
+            Semua dokumen dikelompokkan berdasarkan tahap perencanaan agar mudah dibaca, disunting
+            dengan pratinjau langsung, dilihat riwayat versinya, dan disetujui.
           </p>
         </div>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
       {success && <SuccessBanner message={success} onDismiss={() => setSuccess(null)} />}
+
+      {pendingSwitchPath && (
+        <div className="alert alert-warning" role="alert" data-testid="unsaved-guard-banner">
+          <div className="alert-body">
+            <AlertTriangle size={17} className="alert-icon" aria-hidden="true" />
+            <span>
+              Anda memiliki perubahan yang belum disimpan di dokumen ini. Tetap pindah dan buang
+              perubahan?
+            </span>
+          </div>
+          <div className="row-wrap">
+            <button type="button" className="btn btn-danger btn-sm" onClick={confirmDiscardAndSwitch}>
+              Buang &amp; Pindah
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setPendingSwitchPath(null)}
+            >
+              Tetap Edit
+            </button>
+          </div>
+        </div>
+      )}
+
+      {externalUpdateNotice && docDetail && (
+        <div className="alert alert-info" role="status">
+          <span>AI baru saja memperbarui dokumen ini di disk.</span>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => void loadDoc(docDetail.relative_path)}
+          >
+            Muat Versi Terbaru
+          </button>
+        </div>
+      )}
 
       <div className="doc-workspace-grid">
         <aside className="panel doc-stage-sidebar stack-md" aria-label="Daftar tahap dan dokumen proyek">
@@ -277,7 +435,7 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
               )}
 
               {showHistory && (
-                <div className="panel-muted stack-sm">
+                <div className="panel-muted stack-sm" data-testid="doc-history-panel">
                   <strong className="subsection-title">Riwayat Snapshot Perubahan</strong>
                   {docDetail.history.length === 0 ? (
                     <span className="text-muted">Belum ada snapshot tersimpan untuk dokumen ini.</span>
@@ -285,24 +443,118 @@ export function DocumentWorkspacePage({ project, session }: DocumentWorkspacePag
                     docDetail.history.map((h) => (
                       <div key={h.id} className="row-between text-secondary">
                         <span>
-                          {h.summary} <span className="text-muted">({h.actor})</span>
+                          {h.summary} <span className="text-muted">({h.actor})</span>{" "}
+                          <span className="text-xs mono-text">• {h.created_at}</span>
                         </span>
-                        <span className="text-xs mono-text">{h.created_at}</span>
+                        <div className="row-wrap">
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => void handleViewSnapshotDiff(h.id, h.created_at)}
+                          >
+                            <GitCompare size={13} aria-hidden="true" /> Lihat Diff
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            disabled={saving}
+                            onClick={() => void handleRestoreSnapshot(h.id)}
+                          >
+                            <RotateCcw size={13} aria-hidden="true" /> Pulihkan
+                          </button>
+                        </div>
                       </div>
                     ))
+                  )}
+
+                  {activeDiff && (
+                    <div className="stack-xs" style={{ marginTop: 8 }}>
+                      <div className="row-between">
+                        <strong className="text-xs">
+                          Perbandingan terhadap snapshot {activeDiff.createdAt}
+                        </strong>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => setActiveDiff(null)}
+                        >
+                          Tutup Diff
+                        </button>
+                      </div>
+                      <pre className="code-block diff-block">
+                        {activeDiff.hasDiff
+                          ? activeDiff.diff
+                          : "Isi snapshot sama persis dengan versi dokumen saat ini."}
+                      </pre>
+                    </div>
                   )}
                 </div>
               )}
 
+              {(docDetail.relative_path === "08-design-system.md" ||
+                docDetail.relative_path === "06-visual-direction.md") && (
+                <DesignSystemPreview content={editing ? draftContent : docDetail.content} />
+              )}
+
               {editing ? (
                 <div className="stack-md">
-                  <textarea
-                    aria-label="Editor isi dokumen"
-                    className="textarea textarea-code"
-                    rows={18}
-                    value={draftContent}
-                    onChange={(e) => setDraftContent(e.target.value)}
-                  />
+                  <div className="row-between">
+                    <div className="row-wrap">
+                      <div className="tablist-bar" role="tablist" aria-label="Mode penyuntingan dokumen">
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={editMode === "markdown"}
+                          className="tab-btn"
+                          onClick={() => setEditMode("markdown")}
+                        >
+                          Mode Markdown
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={editMode === "form"}
+                          className="tab-btn"
+                          onClick={() => setEditMode("form")}
+                        >
+                          Mode Formulir (Pemula)
+                        </button>
+                      </div>
+                      <span className="text-xs">
+                        {hasUnsavedChanges ? "Ada perubahan belum tersimpan" : "Siap disunting"}
+                      </span>
+                    </div>
+                    {editMode === "markdown" && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => setSplitPreview((v) => !v)}
+                      >
+                        <Columns2 size={14} aria-hidden="true" />
+                        {splitPreview ? "Tutup Pratinjau Samping" : "Pratinjau Samping (Split)"}
+                      </button>
+                    )}
+                  </div>
+
+                  {editMode === "form" ? (
+                    <StructuredDocEditor content={draftContent} onChange={setDraftContent} />
+                  ) : (
+                    <div className={splitPreview ? "editor-split-grid" : "stack-md"}>
+                      <textarea
+                        aria-label="Editor isi dokumen"
+                        className="textarea textarea-code"
+                        rows={18}
+                        value={draftContent}
+                        onChange={(e) => setDraftContent(e.target.value)}
+                      />
+                      {splitPreview && (
+                        <div className="doc-reader-surface editor-preview-pane">
+                          <MarkdownView content={draftContent} />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div className="row-wrap">
                     <button
                       type="button"

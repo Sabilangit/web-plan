@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
+  ArrowRight,
   Check,
   CheckCircle2,
   Copy,
   Download,
   FolderOutput,
+  HelpCircle,
   PackageCheck,
+  Printer,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -18,9 +21,17 @@ import { SeverityBadge, StatusBadge } from "../components/Common/StatusBadge";
 
 interface HandoffPageProps {
   project: ProjectSummary;
+  onOpenDocument?: (relativePath: string) => void;
+  onGoToReview?: () => void;
+  onOpenGlossary?: (initialQuery?: string) => void;
 }
 
-export function HandoffPage({ project }: HandoffPageProps) {
+export function HandoffPage({
+  project,
+  onOpenDocument,
+  onGoToReview,
+  onOpenGlossary,
+}: HandoffPageProps) {
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -171,9 +182,20 @@ export function HandoffPage({ project }: HandoffPageProps) {
             Siap Diserahkan (READY).
           </p>
         </div>
-        <button type="button" className="btn btn-sm" onClick={load}>
-          <RefreshCw size={14} aria-hidden="true" /> Periksa Ulang
-        </button>
+        <div className="row-wrap">
+          {onOpenGlossary && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => onOpenGlossary("Handoff")}
+            >
+              <HelpCircle size={14} aria-hidden="true" /> Apa itu Handoff?
+            </button>
+          )}
+          <button type="button" className="btn btn-sm" onClick={load}>
+            <RefreshCw size={14} aria-hidden="true" /> Periksa Ulang
+          </button>
+        </div>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
@@ -221,16 +243,36 @@ export function HandoffPage({ project }: HandoffPageProps) {
                     </div>
                     <span className="text-secondary">{f.message}</span>
                   </div>
-                  {f.acknowledgeable && f.severity === "REVIEW" && readiness.approval_state === "CURRENT" && (
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={working}
-                      onClick={() => handleAcknowledge(f.finding_id)}
-                    >
-                      Akui Temuan
-                    </button>
-                  )}
+                  <div className="row-wrap">
+                    {f.path && f.path.endsWith(".md") && onOpenDocument && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => onOpenDocument(f.path!)}
+                      >
+                        Buka &amp; Perbaiki <ArrowRight size={13} aria-hidden="true" />
+                      </button>
+                    )}
+                    {!f.path &&
+                      (f.rule_id.includes("APPROVAL") ||
+                        f.rule_id.includes("DECISION") ||
+                        f.rule_id.includes("CONDITIONAL")) &&
+                      onGoToReview && (
+                        <button type="button" className="btn btn-sm" onClick={onGoToReview}>
+                          Buka Tinjau &amp; Setujui <ArrowRight size={13} aria-hidden="true" />
+                        </button>
+                      )}
+                    {f.acknowledgeable && f.severity === "REVIEW" && readiness.approval_state === "CURRENT" && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={working}
+                        onClick={() => handleAcknowledge(f.finding_id)}
+                      >
+                        Akui Temuan
+                      </button>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -276,6 +318,14 @@ export function HandoffPage({ project }: HandoffPageProps) {
           <button type="button" className="btn" disabled={working} onClick={handleVerify}>
             <ShieldCheck size={15} aria-hidden="true" /> Verifikasi Paket yang Ada
           </button>
+          <a
+            href={studioApi.proposalExportUrl(project.slug)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn"
+          >
+            <Printer size={15} aria-hidden="true" /> Ekspor Proposal (HTML / PDF)
+          </a>
           {canDownloadZip && (
             <a
               href={zipHref}
@@ -352,9 +402,21 @@ export function HandoffPage({ project }: HandoffPageProps) {
                 <Download size={14} aria-hidden="true" /> Unduh ZIP
               </a>
             </div>
-            <span>
-              Lokasi folder: <code className="mono-text">{createdResult.destination}</code>
-            </span>
+            <div className="row-between">
+              <span>
+                Lokasi folder: <code className="mono-text">{createdResult.destination}</code>
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(createdResult.destination);
+                  setSuccess("Path folder handoff tersalin ke clipboard.");
+                }}
+              >
+                <Copy size={13} aria-hidden="true" /> Salin Path
+              </button>
+            </div>
             <span>Jumlah file terverifikasi: {createdResult.file_count}</span>
           </div>
         )}

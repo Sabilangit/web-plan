@@ -104,10 +104,45 @@ class McpConnectAdapter(AgentAdapter):
             f'--header "X-WebPlan-Session: {session_id}"'
         )
 
+        ide_guides = [
+            {
+                "id": "antigravity",
+                "name": "Antigravity / MCP HTTP",
+                "config_path": "Pengaturan MCP Server (HTTP Streamable)",
+                "recommended_format": "http",
+                "snippet": json.dumps(mcp_http_config, ensure_ascii=False, indent=2),
+                "tip": "Tempel konfigurasi JSON HTTP ini ke daftar MCP Server di Antigravity, lalu kirim Pesan Pembuka di chat.",
+            },
+            {
+                "id": "cursor",
+                "name": "Cursor",
+                "config_path": ".cursor/mcp.json (atau ~/.cursor/mcp.json)",
+                "recommended_format": "http",
+                "snippet": json.dumps(mcp_http_config, ensure_ascii=False, indent=2),
+                "tip": "Simpan ke file `.cursor/mcp.json` di workspace, muat ulang MCP di Settings → MCP, lalu kirim Pesan Pembuka.",
+            },
+            {
+                "id": "claude_code",
+                "name": "Claude Code CLI",
+                "config_path": "Perintah terminal (atau .mcp.json)",
+                "recommended_format": "cli",
+                "snippet": claude_add_cmd,
+                "tip": "Jalankan satu perintah ini di terminal folder proyek, buka `claude`, lalu tempel Pesan Pembuka.",
+            },
+            {
+                "id": "codex_gemini",
+                "name": "Codex / Gemini CLI",
+                "config_path": "~/.gemini/settings.json atau konfigurasi MCP Codex (Stdio Bridge)",
+                "recommended_format": "stdio",
+                "snippet": json.dumps(mcp_stdio_config, ensure_ascii=False, indent=2),
+                "tip": "Gunakan format Stdio Bridge jika CLI Anda memakai MCP berbasis proses lokal, lalu kirim Pesan Pembuka.",
+            },
+        ]
+
         steps = [
-            "Salin konfigurasi MCP di bawah ke pengaturan MCP pada AI IDE/CLI Anda (atau pakai perintah Claude MCP jika memakai Claude Code).",
-            "Kirim pesan pembuka (prompt awal) di bawah ke agent Anda agar agent langsung memanggil `get_project_context` dan mulai mewawancarai Anda lewat browser ini.",
-            "Status koneksi di halaman ini akan otomatis berubah menjadi Terhubung begitu agent melakukan handshake.",
+            "Pilih tab AI IDE/CLI yang Anda gunakan di bawah dan salin konfigurasinya ke pengaturan MCP.",
+            "Kirim Pesan Pembuka di bawah ke chat agent Anda agar agent memanggil `get_project_context` dan mulai mewawancarai Anda di browser.",
+            "Begitu agent terhubung, indikator koneksi di halaman ini akan otomatis berubah menjadi Terhubung.",
         ]
 
         kickoff_prompt = (
@@ -126,6 +161,7 @@ class McpConnectAdapter(AgentAdapter):
             "mcp_http_config_json": json.dumps(mcp_http_config, ensure_ascii=False, indent=2),
             "mcp_stdio_config_json": json.dumps(mcp_stdio_config, ensure_ascii=False, indent=2),
             "claude_cli_command": claude_add_cmd,
+            "ide_guides": ide_guides,
             "kickoff_prompt": kickoff_prompt,
             "steps": steps,
         }

@@ -27,16 +27,29 @@ class AgentRegistry:
         self.sessions = sessions
         self._adapters: dict[str, AgentAdapter] = {}
 
+        data_dir = config.data_dir or (config.repo_root / ".web-plan-studio")
         self.register(McpConnectAdapter())
         self.register(
             ClaudeCodeAdapter(
                 sessions=sessions,
-                data_dir=config.data_dir or (config.repo_root / ".web-plan-studio"),
+                data_dir=data_dir,
                 python_executable=sys.executable,
             )
         )
-        self.register(CodexCliAdapter())
-        self.register(GeminiCliAdapter())
+        self.register(
+            CodexCliAdapter(
+                sessions=sessions,
+                data_dir=data_dir,
+                python_executable=sys.executable,
+            )
+        )
+        self.register(
+            GeminiCliAdapter(
+                sessions=sessions,
+                data_dir=data_dir,
+                python_executable=sys.executable,
+            )
+        )
         if config.enable_test_agent:
             self.register(ScriptedTestAgentAdapter(sessions=sessions, python_executable=sys.executable))
 

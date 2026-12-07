@@ -25,6 +25,9 @@ studio-ui/node_modules/
 __pycache__/
 *.pyc
 *.egg-info/
+dist/
+build/
+*.spec
 
 # Opsional: hapus tanda pagar (#) di dua baris bawah jika ingin folder
 # proyek pribadi kamu di projects/ tidak ikut ter-push ke GitHub publik:

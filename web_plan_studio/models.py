@@ -71,6 +71,53 @@ class UpdateDocumentRequest(BaseModel):
     summary: str = Field(default="", max_length=500)
 
 
+class UpdateProjectMetaRequest(BaseModel):
+    display_name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    idea_summary: Optional[str] = Field(default=None, max_length=10000)
+    status: Optional[Literal["active", "archived"]] = None
+
+
+class RestoreSnapshotRequest(BaseModel):
+    base_sha256: Optional[str] = None
+    summary: str = Field(default="", max_length=500)
+
+
+class UpdateAnswerRequest(BaseModel):
+    selected_options: list[str] = Field(default_factory=list, max_length=50)
+    free_text: str = Field(default="", max_length=20000)
+
+
+class WriteMcpConfigRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=128)
+    target: Literal["mcp_json", "cursor_mcp"] = "mcp_json"
+    transport: Literal["http", "stdio"] = "http"
+    confirmed: bool = False
+
+
+class WebBridgeImportRequest(BaseModel):
+    raw_response: str = Field(min_length=1, max_length=1_500_000)
+    apply: bool = False
+
+
+class CreateChangeRequestBody(BaseModel):
+    summary: str = Field(min_length=3, max_length=500)
+    source_files: list[str] = Field(default_factory=list, max_length=20)
+    reason: str = Field(min_length=3, max_length=1000)
+    decision_id: str = Field(default="-", max_length=32)
+
+
+class TransitionChangeRequestBody(BaseModel):
+    to_state: Literal["UNDER_REVIEW", "APPROVED", "REJECTED", "APPLIED", "CANCELLED", "CLOSED"]
+    reason: str = Field(min_length=3, max_length=1000)
+    decision_id: str = Field(default="-", max_length=32)
+
+
+class ChangeTierRequest(BaseModel):
+    new_tier: TierLiteral
+    confirmed: bool = False
+    confirmation_phrase: str = ""
+
+
 class ApproveDocumentRequest(BaseModel):
     approved_by: str = Field(default="Pengguna", min_length=1, max_length=128)
     expected_sha256: Optional[str] = None

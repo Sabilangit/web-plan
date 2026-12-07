@@ -20,6 +20,7 @@ from web_plan_integrity import _is_reparse_point  # noqa: E402
 from web_plan_lifecycle import (  # noqa: E402
     CHANGE_EVENT_HEADERS,
     CHANGE_HEADERS,
+    CHANGE_TRANSITIONS,
     DECISION_EVENT_HEADERS,
     inspect_lifecycle,
 )
@@ -716,3 +717,279 @@ class DocumentEngine:
             "to_state": to_state,
             "lifecycle_state": lifecycle_report.state,
         }
+
+    # ---------- Change Requests (16-change-log.md) ----------
+
+    def _ensure_change_log_sections(self, text: str) -> str:
+        out = text.rstrip()
+        if "## Change Requests" not in out:
+            out += (
+                "\n\n## Change Requests\n\n"
+                "| " + " | ".join(CHANGE_HEADERS) + " |\n"
+                "|---|---|---|---|\n"
+            )
+        if "## Change Request Events" not in out:
+            out += (
+                "\n\n## Change Request Events\n\n"
+                "| " + " | ".join(CHANGE_EVENT_HEADERS) + " |\n"
+                "|---|---|---|---|---|---|---|\n"
+            )
+        return out + "\n"
+
+    def list_change_requests(self, project_slug: str) -> dict[str, Any]:
+        project = self.sessions.get_project_by_slug(project_slug)
+        if not project:
+            raise DocumentPolicyError(f"Proyek '{project_slug}' tidak ditemukan.")
+        project_root = Path(project["root_path"])
+        report = inspect_lifecycle(project_root, project["tier"])
+
+        # Parse table rows from 16-change-log.md for summaries & source files
+        cr_meta: dict[str, dict[str, Any]] = {}
+        cr_events: dict[str, list[dict[str, Any]]] = {}
+        doc_path = safe_resolve_within(project_root, "16-change-log.md")
+        if doc_path.is_file():
+            section = ""
+            for raw_line in doc_path.read_text(encoding="utf-8", errors="replace").splitlines():
+                stripped = raw_line.strip()
+                if stripped.startswith("## "):
+                    section = stripped[3:].strip()
+                    continue
+                if not stripped.startswith("|") or "---" in stripped:
+                    continue
+                cells = [c.strip().strip("`") for c in stripped.strip("|").split("|")]
+                if section == "Change Requests" and len(cells) >= 4 and cells[0].startswith("CR-"):
+                    cr_meta[cells[0]] = {
+                        "change_id": cells[0],
+                        "created": cells[1],
+                        "summary": cells[2],
+                        "source_files": [s.strip().strip("`") for s in cells[3].split(",") if s.strip() and s.strip() != "-"],
+                    }
+                elif section == "Change Request Events" and len(cells) >= 7 and cells[0].startswith("CE-"):
+                    cr_events.setdefault(cells[1], []).append(
+                        {
+                            "event_id": cells[0],
+                            "change_id": cells[1],
+                            "date": cells[2],
+                            "from_state": cells[3],
+                            "to_state": cells[4],
+                            "reason": cells[5],
+                            "decision_id": cells[6],
+                        }
+                    )
+
+        items: list[dict[str, Any]] = []
+        all_ids = sorted(set(cr_meta.keys()) | set(cr_events.keys()))
+        for cid in all_ids:
+            evs = cr_events.get(cid, [])
+            current_state = evs[-1]["to_state"] if evs else "PROPOSED"
+            allowed_next = sorted(CHANGE_TRANSITIONS.get(current_state, set()))
+            meta = cr_meta.get(cid, {"change_id": cid, "created": "-", "summary": cid, "source_files": []})
+            items.append(
+                {
+                    **meta,
+                    "current_state": current_state,
+                    "allowed_transitions": allowed_next,
+                    "events": evs,
+                }
+            )
+        return {
+            "lifecycle_state": report.state,
+            "changes": items,
+            "findings": [f.__dict__ for f in report.findings],
+        }
+
+    def create_change_request(
+        self,
+        project_slug: str,
+        *,
+        summary: str,
+        source_files: list[str],
+        reason: str,
+        decision_id: str = "-",
+    ) -> dict[str, Any]:
+        project = self.sessions.get_project_by_slug(project_slug)
+        if not project:
+            raise DocumentPolicyError(f"Proyek '{project_slug}' tidak ditemukan.")
+        project_root = Path(project["root_path"])
+        doc_path = safe_resolve_within(project_root, "16-change-log.md")
+        raw = doc_path.read_text(encoding="utf-8") if doc_path.is_file() else "# 16 — Change Log\n\n- **Status:** `SEDANG DIBAHAS`\n"
+        text = self._ensure_change_log_sections(raw)
+
+        existing_crs = [int(m.group(1)) for m in re.finditer(r"\bCR-(\d+)\b", text)]
+        existing_ces = [int(m.group(1)) for m in re.finditer(r"\bCE-(\d+)\b", text)]
+        next_cr = f"CR-{(max(existing_crs, default=0) + 1):03d}"
+        next_ce = f"CE-{(max(existing_ces, default=0) + 1):03d}"
+        today = datetime.now(timezone.utc).date().isoformat()
+        esc = lambda s: (s or "-").replace("|", "/").replace("\n", " ").strip() or "-"
+        sources_str = ", ".join(f"`{s}`" for s in source_files if s.strip()) or "`01-project-brief.md`"
+        dec_cell = f"`{decision_id.strip()}`" if decision_id.strip().startswith("DEC-") else "-"
+
+        lines = text.splitlines()
+        cr_idx = next(i for i, ln in enumerate(lines) if ln.strip() == "## Change Requests")
+        ce_idx = next(i for i, ln in enumerate(lines) if ln.strip() == "## Change Request Events")
+
+        cr_last = max((i for i in range(cr_idx + 1, ce_idx) if lines[i].strip().startswith("|")), default=ce_idx - 1)
+        lines.insert(cr_last + 1, f"| `{next_cr}` | {today} | {esc(summary)} | {sources_str} |")
+
+        # Recompute ce_idx after insertion
+        ce_idx = next(i for i, ln in enumerate(lines) if ln.strip() == "## Change Request Events")
+        end_ce = next((i for i in range(ce_idx + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+        ce_last = max((i for i in range(ce_idx + 1, end_ce) if lines[i].strip().startswith("|")), default=end_ce - 1)
+        lines.insert(
+            ce_last + 1,
+            f"| `{next_ce}` | `{next_cr}` | {today} | `-` | `PROPOSED` | {esc(reason)} | {dec_cell} |",
+        )
+
+        updated = "\n".join(lines) + "\n"
+        if detect_high_confidence_secrets(updated):
+            raise DocumentPolicyError("Change request mengandung pola secret dan ditolak.")
+        updated = self._sync_status_header(updated, "MENUNGGU PERSETUJUAN")
+        self._atomic_write_in_project(project_root, doc_path, updated)
+        self._sync_progress_tracker(project_root, 16, "MENUNGGU PERSETUJUAN", note=f"Usulan {next_cr}")
+        report = inspect_lifecycle(project_root, project["tier"])
+        return {
+            "change_id": next_cr,
+            "event_id": next_ce,
+            "to_state": "PROPOSED",
+            "lifecycle_state": report.state,
+        }
+
+    def transition_change_request(
+        self,
+        project_slug: str,
+        change_id: str,
+        *,
+        to_state: str,
+        reason: str,
+        decision_id: str = "-",
+    ) -> dict[str, Any]:
+        listing = self.list_change_requests(project_slug)
+        target = next((c for c in listing["changes"] if c["change_id"] == change_id), None)
+        if not target:
+            raise DocumentPolicyError(f"Change Request '{change_id}' tidak ditemukan di 16-change-log.md.")
+        from_state = target["current_state"]
+        allowed = CHANGE_TRANSITIONS.get(from_state, set())
+        if to_state not in allowed:
+            raise DocumentPolicyError(
+                f"Transisi '{from_state}' -> '{to_state}' tidak diizinkan. Opsi valid: {sorted(allowed)}."
+            )
+
+        project = self.sessions.get_project_by_slug(project_slug)
+        assert project is not None
+        project_root = Path(project["root_path"])
+        doc_path = safe_resolve_within(project_root, "16-change-log.md")
+        text = self._ensure_change_log_sections(doc_path.read_text(encoding="utf-8"))
+        existing_ces = [int(m.group(1)) for m in re.finditer(r"\bCE-(\d+)\b", text)]
+        next_ce = f"CE-{(max(existing_ces, default=0) + 1):03d}"
+        today = datetime.now(timezone.utc).date().isoformat()
+        esc = lambda s: (s or "-").replace("|", "/").replace("\n", " ").strip() or "-"
+        dec_cell = f"`{decision_id.strip()}`" if decision_id.strip().startswith("DEC-") else "-"
+
+        lines = text.splitlines()
+        ce_idx = next(i for i, ln in enumerate(lines) if ln.strip() == "## Change Request Events")
+        end_ce = next((i for i in range(ce_idx + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+        ce_last = max((i for i in range(ce_idx + 1, end_ce) if lines[i].strip().startswith("|")), default=end_ce - 1)
+        lines.insert(
+            ce_last + 1,
+            f"| `{next_ce}` | `{change_id}` | {today} | `{from_state}` | `{to_state}` | {esc(reason)} | {dec_cell} |",
+        )
+        updated = "\n".join(lines) + "\n"
+        if detect_high_confidence_secrets(updated):
+            raise DocumentPolicyError("Event change request mengandung pola secret dan ditolak.")
+        self._atomic_write_in_project(project_root, doc_path, updated)
+        report = inspect_lifecycle(project_root, project["tier"])
+        return {
+            "change_id": change_id,
+            "event_id": next_ce,
+            "from_state": from_state,
+            "to_state": to_state,
+            "lifecycle_state": report.state,
+        }
+
+    # ---------- Tier Upgrade / Downgrade ----------
+
+    def preview_tier_change(self, project_slug: str, new_tier: str) -> dict[str, Any]:
+        if new_tier not in TIER_MATRIX:
+            raise DocumentPolicyError(f"Tier '{new_tier}' tidak dikenal.")
+        project = self.sessions.get_project_by_slug(project_slug)
+        if not project:
+            raise DocumentPolicyError(f"Proyek '{project_slug}' tidak ditemukan.")
+        old_tier = project["tier"]
+        old_req = TIER_MATRIX.get(old_tier, TIER_MATRIX["Standard"])
+        new_req = TIER_MATRIX[new_tier]
+
+        activated: list[str] = []
+        deactivated: list[str] = []
+        for num in sorted(DOCUMENT_FILES):
+            fname = DOCUMENT_FILES[num]
+            was_na = old_req.get(num) == "N/A"
+            now_na = new_req.get(num) == "N/A"
+            if was_na and not now_na:
+                activated.append(fname)
+            elif not was_na and now_na:
+                deactivated.append(fname)
+        return {
+            "slug": project_slug,
+            "old_tier": old_tier,
+            "new_tier": new_tier,
+            "activated_documents": activated,
+            "deactivated_documents": deactivated,
+            "approval_will_reset": True,
+            "confirmation_phrase": f"CHANGE TIER {project_slug} {new_tier}",
+        }
+
+    def apply_tier_change(self, project_slug: str, new_tier: str) -> dict[str, Any]:
+        import json as _json
+
+        preview = self.preview_tier_change(project_slug, new_tier)
+        project = self.sessions.get_project_by_slug(project_slug)
+        assert project is not None
+        project_root = Path(project["root_path"])
+
+        # 1. Update .web-plan.json safely (resetting stale approval because scope changed)
+        meta_path = safe_resolve_within(project_root, ".web-plan.json")
+        if meta_path.is_file():
+            meta = _json.loads(meta_path.read_text(encoding="utf-8"))
+        else:
+            meta = {"schema_version": 2, "framework_version": "1.0.0", "privacy": {"mode": project["privacy_mode"]}}
+        meta["tier"] = new_tier
+        meta.pop("approval", None)
+        meta.pop("acknowledged_findings", None)
+        self._atomic_write_in_project(project_root, meta_path, _json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
+
+        # 2. Update document status headers & PROGRESS.md conservatively (never overwriting user content!)
+        new_matrix = TIER_MATRIX[new_tier]
+        for num, fname in sorted(DOCUMENT_FILES.items()):
+            doc_path = safe_resolve_within(project_root, fname)
+            if not doc_path.is_file():
+                continue
+            content = doc_path.read_text(encoding="utf-8")
+            cur_status = extract_document_status(content)
+            req = new_matrix.get(num, "Optional")
+            if req != "N/A" and cur_status == "DILEWATI (TIDAK RELEVAN)":
+                updated_doc = self._sync_status_header(content, "BELUM DIISI")
+                self._atomic_write_in_project(project_root, doc_path, updated_doc)
+                self._sync_progress_tracker(project_root, num, "BELUM DIISI", note=f"Diaktifkan untuk Paket {new_tier}")
+            elif req == "N/A" and cur_status == "BELUM DIISI":
+                updated_doc = self._sync_status_header(content, "DILEWATI (TIDAK RELEVAN)")
+                self._atomic_write_in_project(project_root, doc_path, updated_doc)
+                self._sync_progress_tracker(project_root, num, "DILEWATI (TIDAK RELEVAN)", note=f"Di luar Paket {new_tier}")
+
+        # 3. Update Tier line in progress/PROGRESS.md
+        prog_path = safe_resolve_within(project_root, "progress/PROGRESS.md")
+        if prog_path.is_file():
+            prog_text = prog_path.read_text(encoding="utf-8")
+            prog_text = re.sub(r"(\*\*Tier:\*\*\s*`)[^`]+(`)", rf"\g<1>{new_tier}\g<2>", prog_text, count=1)
+            self._atomic_write_in_project(project_root, prog_path, prog_text)
+
+        # 4. Update SQLite projects table
+        updated_proj = self.sessions.upsert_project(
+            slug=project["slug"],
+            display_name=project["display_name"],
+            tier=new_tier,
+            privacy_mode=project["privacy_mode"],
+            root_path=project["root_path"],
+            idea_summary=project["idea_summary"],
+            status=project["status"],
+        )
+        return {"project": updated_proj, **preview}

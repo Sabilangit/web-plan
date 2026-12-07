@@ -274,11 +274,34 @@ export interface GlobalContextListResponse {
   items: GlobalContextFile[];
 }
 
+export interface GlossaryItem {
+  term: string;
+  definition: string;
+}
+
+export interface ExampleProjectSummary {
+  slug: string;
+  display_name: string;
+  tier: Tier;
+  summary: string;
+  documents: string[];
+}
+
+export interface IdeGuide {
+  id: string;
+  name: string;
+  config_path: string;
+  recommended_format: "http" | "stdio" | "cli";
+  snippet: string;
+  tip: string;
+}
+
 export type PageId =
   | "dashboard"
   | "create"
   | "global-context"
   | "references"
+  | "examples"
   | "agent-setup"
   | "interview"
   | "overview"

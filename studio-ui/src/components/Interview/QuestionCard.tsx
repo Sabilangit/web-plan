@@ -108,6 +108,22 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
     }
   };
 
+  const handleTextareaKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !submitting) {
+      e.preventDefault();
+      if (question.question_type === "confirmation") {
+        void onSubmit({
+          question_id: question.id,
+          answer_kind: "confirm",
+          selected_options: ["Setuju & Lanjutkan"],
+          free_text: freeText.trim(),
+        });
+      } else {
+        void handlePrimarySubmit(e as unknown as React.FormEvent);
+      }
+    }
+  };
+
   const confirmItems = Array.isArray(question.metadata?.items)
     ? (question.metadata.items as string[])
     : [];
@@ -283,7 +299,9 @@ export function QuestionCard({ question, submitting, onSubmit }: QuestionCardPro
                 placeholder="Ceritakan dengan bahasa sehari-hari..."
                 value={freeText}
                 onChange={(e) => setFreeText(e.target.value)}
+                onKeyDown={handleTextareaKeyDown}
               />
+              <span className="text-xs">Tip: tekan Ctrl+Enter untuk langsung mengirim jawaban.</span>
             </div>
           )}
 

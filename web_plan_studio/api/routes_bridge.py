@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -77,7 +78,23 @@ async def bridge_mcp_rpc(
         if session["status"] == "waiting_agent":
             services.sessions.update_session(session_id, status="active")
 
+    started = time.perf_counter()
     resp = await services.mcp.handle_message(session_id, payload)
+    if payload.get("method") == "tools/call":
+        duration_ms = int((time.perf_counter() - started) * 1000)
+        tool_name = str((payload.get("params") or {}).get("name") or "unknown")
+        is_err = bool(isinstance(resp, dict) and ((resp.get("result") or {}).get("isError") or resp.get("error")))
+        services.sessions.append_event(
+            session_id,
+            "mcp.tool_call",
+            "agent",
+            {
+                "tool": tool_name,
+                "ok": not is_err,
+                "duration_ms": duration_ms,
+                "transport": "mcp-rpc",
+            },
+        )
     if resp is None:
         return Response(status_code=204)
     import json
@@ -101,8 +118,29 @@ async def bridge_direct_tool(
         raise HTTPException(status_code=400, detail="Body JSON tidak valid.") from error
     if not isinstance(args, dict):
         raise HTTPException(status_code=400, detail="Argumen tool harus berupa objek JSON.")
+    started = time.perf_counter()
     try:
         result = await services.tools.call_tool(session_id, tool_name, args)
+        duration_ms = int((time.perf_counter() - started) * 1000)
+        services.sessions.append_event(
+            session_id,
+            "mcp.tool_call",
+            "agent",
+            {"tool": tool_name, "ok": True, "duration_ms": duration_ms, "transport": "rest"},
+        )
         return {"ok": True, "tool": tool_name, "result": result}
     except ToolExecutionError as error:
+        duration_ms = int((time.perf_counter() - started) * 1000)
+        services.sessions.append_event(
+            session_id,
+            "mcp.tool_call",
+            "agent",
+            {
+                "tool": tool_name,
+                "ok": False,
+                "duration_ms": duration_ms,
+                "transport": "rest",
+                "error": str(error)[:200],
+            },
+        )
         raise HTTPException(status_code=400, detail=str(error)) from error

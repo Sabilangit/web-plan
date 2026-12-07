@@ -201,6 +201,37 @@ class SessionManager:
             rows = conn.execute("SELECT * FROM projects ORDER BY updated_at DESC").fetchall()
             return [dict(r) for r in rows]
 
+    def update_project_meta(
+        self,
+        slug: str,
+        *,
+        display_name: Optional[str] = None,
+        idea_summary: Optional[str] = None,
+        status: Optional[str] = None,
+    ) -> dict[str, Any]:
+        now = utc_now_iso()
+        updates: list[str] = ["updated_at = ?"]
+        params: list[Any] = [now]
+        if display_name is not None:
+            updates.append("display_name = ?")
+            params.append(display_name.strip())
+        if idea_summary is not None:
+            updates.append("idea_summary = ?")
+            params.append(idea_summary.strip())
+        if status is not None:
+            updates.append("status = ?")
+            params.append(status)
+        params.append(slug)
+        with self.db.connection() as conn:
+            cur = conn.execute(
+                f"UPDATE projects SET {', '.join(updates)} WHERE slug = ?",
+                tuple(params),
+            )
+            if cur.rowcount == 0:
+                raise SessionNotFoundError(f"Proyek '{slug}' tidak ditemukan.")
+            row = conn.execute("SELECT * FROM projects WHERE slug = ?", (slug,)).fetchone()
+        return dict(row)
+
     # ---------- Sessions ----------
 
     def create_session(
@@ -951,3 +982,87 @@ class SessionManager:
                 (project_id, relative_path),
             ).fetchall()
             return [dict(r) for r in rows]
+
+    def get_document_snapshot(
+        self, project_id: str, relative_path: str, snapshot_id: str
+    ) -> Optional[dict[str, Any]]:
+        with self.db.connection() as conn:
+            row = conn.execute(
+                """
+                SELECT id, project_id, relative_path, sha256, status, summary, actor, content, created_at
+                FROM document_snapshots
+                WHERE project_id = ? AND relative_path = ? AND id = ?
+                """,
+                (project_id, relative_path, snapshot_id),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def get_document_snapshot_by_id(
+        self, project_id: str, snapshot_id: str
+    ) -> Optional[dict[str, Any]]:
+        with self.db.connection() as conn:
+            row = conn.execute(
+                """
+                SELECT id, project_id, relative_path, sha256, status, summary, actor, content, created_at
+                FROM document_snapshots
+                WHERE project_id = ? AND id = ?
+                """,
+                (project_id, snapshot_id),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def update_answer(
+        self,
+        session_id: str,
+        question_id: str,
+        *,
+        selected_options: Optional[list[str]] = None,
+        free_text: str = "",
+    ) -> dict[str, Any]:
+        opts = selected_options if selected_options is not None else []
+        now = utc_now_iso()
+        with self.db.connection() as conn:
+            q_row = conn.execute(
+                "SELECT * FROM interview_questions WHERE id = ? AND session_id = ?",
+                (question_id, session_id),
+            ).fetchone()
+            if not q_row:
+                raise SessionNotFoundError("Pertanyaan tidak ditemukan pada sesi ini.")
+            ans_row = conn.execute(
+                "SELECT * FROM interview_answers WHERE question_id = ? AND session_id = ? ORDER BY created_at DESC LIMIT 1",
+                (question_id, session_id),
+            ).fetchone()
+            if not ans_row:
+                raise SessionStateError("Pertanyaan ini belum memiliki jawaban untuk diubah.")
+            conn.execute(
+                """
+                UPDATE interview_answers
+                SET selected_options_json = ?, free_text = ?
+                WHERE id = ?
+                """,
+                (json_dumps(opts), free_text.strip(), ans_row["id"]),
+            )
+            conn.execute("UPDATE sessions SET updated_at = ? WHERE id = ?", (now, session_id))
+            updated = conn.execute("SELECT * FROM interview_answers WHERE id = ?", (ans_row["id"],)).fetchone()
+        payload = {
+            "answer_id": updated["id"],
+            "question_id": question_id,
+            "answer_kind": updated["answer_kind"],
+            "selected_options": json.loads(updated["selected_options_json"] or "[]"),
+            "free_text": updated["free_text"],
+            "updated_at": now,
+        }
+        summary_text = ", ".join(payload["selected_options"])
+        if payload["free_text"]:
+            summary_text = f"{summary_text} — {payload['free_text']}" if summary_text else payload["free_text"]
+        self.append_event(
+            session_id,
+            "user.note",
+            "user",
+            {
+                "message": f"Koreksi jawaban untuk pertanyaan #{q_row['sequence_no']} ({q_row['topic']}): {summary_text}",
+                "target_document": None,
+            },
+        )
+        self.append_event(session_id, "question.answered", "user", payload)
+        return payload

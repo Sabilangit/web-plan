@@ -1,18 +1,24 @@
 import React from "react";
 import {
+  BookOpen,
   Bot,
   CheckSquare,
   FileText,
+  Globe,
+  HelpCircle,
   Home,
   Image,
   LayoutDashboard,
   MessageSquare,
+  Moon,
   PackageCheck,
   PlusCircle,
   SlidersHorizontal,
+  Sun,
 } from "lucide-react";
 import { PageId, ProjectSummary } from "../../types/studio";
 import { StatusBadge } from "../Common/StatusBadge";
+import { useStudioPrefs } from "../../i18n/StudioContext";
 
 interface AppShellProps {
   activePage: PageId;
@@ -20,6 +26,7 @@ interface AppShellProps {
   activeProject: ProjectSummary | null;
   serverHealthy: boolean;
   connectionStatus?: string | null;
+  onOpenGlossary?: (initialQuery?: string) => void;
   children: React.ReactNode;
 }
 
@@ -29,17 +36,19 @@ export function AppShell({
   activeProject,
   serverHealthy,
   connectionStatus,
+  onOpenGlossary,
   children,
 }: AppShellProps) {
+  const { lang, setLang, theme, toggleTheme, t } = useStudioPrefs();
   const needsProject = !activeProject;
 
   const projectItems: Array<{ id: PageId; step: string; label: string; icon: React.ReactNode }> = [
-    { id: "agent-setup", step: "01", label: "Hubungkan AI Agent", icon: <Bot size={16} aria-hidden="true" /> },
-    { id: "interview", step: "02", label: "Ruang Wawancara", icon: <MessageSquare size={16} aria-hidden="true" /> },
-    { id: "overview", step: "03", label: "Ringkasan Proyek", icon: <LayoutDashboard size={16} aria-hidden="true" /> },
-    { id: "documents", step: "04", label: "Dokumen Rencana", icon: <FileText size={16} aria-hidden="true" /> },
-    { id: "review", step: "05", label: "Tinjau & Setujui", icon: <CheckSquare size={16} aria-hidden="true" /> },
-    { id: "handoff", step: "06", label: "Paket Siap Coding", icon: <PackageCheck size={16} aria-hidden="true" /> },
+    { id: "agent-setup", step: "01", label: t("navAgent"), icon: <Bot size={16} aria-hidden="true" /> },
+    { id: "interview", step: "02", label: t("navInterview"), icon: <MessageSquare size={16} aria-hidden="true" /> },
+    { id: "overview", step: "03", label: t("navOverview"), icon: <LayoutDashboard size={16} aria-hidden="true" /> },
+    { id: "documents", step: "04", label: t("navDocs"), icon: <FileText size={16} aria-hidden="true" /> },
+    { id: "review", step: "05", label: t("navReview"), icon: <CheckSquare size={16} aria-hidden="true" /> },
+    { id: "handoff", step: "06", label: t("navHandoff"), icon: <PackageCheck size={16} aria-hidden="true" /> },
   ];
 
   return (
@@ -53,12 +62,12 @@ export function AppShell({
           <div className="brand-mark" aria-hidden="true">W</div>
           <div>
             <div className="brand-title">Web Plan Studio</div>
-            <div className="brand-subtitle">Rencanakan dulu, coding nanti</div>
+            <div className="brand-subtitle">{t("brandSubtitle")}</div>
           </div>
         </div>
 
         <div className="nav-section">
-          <div className="nav-section-label">Mulai</div>
+          <div className="nav-section-label">{t("navStart")}</div>
           <nav className="nav-list" aria-label="Navigasi utama">
             <button
               type="button"
@@ -67,7 +76,7 @@ export function AppShell({
               onClick={() => onNavigate("dashboard")}
             >
               <Home size={16} aria-hidden="true" />
-              <span>Beranda</span>
+              <span>{t("navHome")}</span>
             </button>
             <button
               type="button"
@@ -76,7 +85,7 @@ export function AppShell({
               onClick={() => onNavigate("create")}
             >
               <PlusCircle size={16} aria-hidden="true" />
-              <span>Buat Proyek Baru</span>
+              <span>{t("navCreate")}</span>
             </button>
             <button
               type="button"
@@ -85,7 +94,7 @@ export function AppShell({
               onClick={() => onNavigate("references")}
             >
               <Image size={16} aria-hidden="true" />
-              <span>Referensi Desain</span>
+              <span>{t("navRefs")}</span>
             </button>
             <button
               type="button"
@@ -94,14 +103,23 @@ export function AppShell({
               onClick={() => onNavigate("global-context")}
             >
               <SlidersHorizontal size={16} aria-hidden="true" />
-              <span>Preferensi Global</span>
+              <span>{t("navGlobal")}</span>
+            </button>
+            <button
+              type="button"
+              className={`nav-item ${activePage === "examples" ? "active" : ""}`}
+              aria-current={activePage === "examples" ? "page" : undefined}
+              onClick={() => onNavigate("examples")}
+            >
+              <BookOpen size={16} aria-hidden="true" />
+              <span>{t("navExamples")}</span>
             </button>
           </nav>
         </div>
 
         <div className="nav-section">
           <div className="nav-section-label">
-            {activeProject ? `Alur: ${activeProject.display_name}` : "Alur Perencanaan"}
+            {activeProject ? `Alur: ${activeProject.display_name}` : t("navFlow")}
           </div>
           <nav className="nav-list" aria-label="Navigasi proyek">
             {projectItems.map((item) => (
@@ -124,7 +142,7 @@ export function AppShell({
         <div className="sidebar-footer">
           <div className="server-card">
             <div className="server-card-head">
-              <span>Server Lokal</span>
+              <span>{t("serverLocal")}</span>
               <span
                 className={`status-dot ${serverHealthy ? "status-dot-ok" : "status-dot-err"}`}
                 aria-hidden="true"
@@ -132,12 +150,12 @@ export function AppShell({
             </div>
             <div className="row-wrap">
               <span className={serverHealthy ? "badge badge-success" : "badge badge-danger"}>
-                {serverHealthy ? "Terhubung (Localhost)" : "Server Terputus"}
+                {serverHealthy ? t("serverOk") : t("serverErr")}
               </span>
             </div>
             {activeProject && (
               <div className="text-xs">
-                Paket aktif: <strong>{activeProject.tier}</strong>
+                {t("activeTier")} <strong>{activeProject.tier}</strong>
               </div>
             )}
           </div>
@@ -150,15 +168,47 @@ export function AppShell({
             {activeProject ? (
               <>
                 <span className="topbar-project-name">{activeProject.display_name}</span>
-                <span className="badge badge-accent">Paket {activeProject.tier}</span>
+                <span className="badge badge-accent">
+                  {t("tierPrefix")} {activeProject.tier}
+                </span>
               </>
             ) : (
-              <span className="topbar-hint">
-                Pilih proyek sebelumnya atau mulai rencana aplikasi baru
-              </span>
+              <span className="topbar-hint">{t("topbarHint")}</span>
             )}
           </div>
           <div className="row-wrap">
+            {onOpenGlossary && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => onOpenGlossary("")}
+              >
+                <HelpCircle size={15} aria-hidden="true" />
+                {t("glossaryBtn")}
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              aria-label="Ubah bahasa tampilan"
+              onClick={() => setLang(lang === "id" ? "en" : "id")}
+            >
+              <Globe size={14} aria-hidden="true" />
+              {lang.toUpperCase()}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              aria-label={theme === "dark" ? t("themeLight") : t("themeDark")}
+              title={theme === "dark" ? t("themeLight") : t("themeDark")}
+              onClick={toggleTheme}
+            >
+              {theme === "dark" ? (
+                <Sun size={15} aria-hidden="true" />
+              ) : (
+                <Moon size={15} aria-hidden="true" />
+              )}
+            </button>
             {connectionStatus && <StatusBadge status={connectionStatus} />}
           </div>
         </header>

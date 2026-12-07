@@ -18,6 +18,50 @@ function slugifyName(input: string): string {
     .slice(0, 48);
 }
 
+const STARTER_PRESETS: Array<{
+  id: string;
+  label: string;
+  tier: Tier;
+  sampleName: string;
+  sampleIdea: string;
+}> = [
+  {
+    id: "umkm",
+    label: "UMKM / Kuliner",
+    tier: "Lite",
+    sampleName: "Kedai Rasa Nusantara",
+    sampleIdea: "Website profil kedai makanan dengan katalog menu, jam buka, lokasi peta, dan tombol pesan langsung lewat WhatsApp.",
+  },
+  {
+    id: "portfolio",
+    label: "Portofolio Kreatif",
+    tier: "Lite",
+    sampleName: "Studio Karya Visual",
+    sampleIdea: "Website portofolio desainer & fotografer untuk menampilkan galeri karya, layanan, testimoni klien, dan formulir kontak.",
+  },
+  {
+    id: "booking",
+    label: "Jasa & Booking",
+    tier: "Standard",
+    sampleName: "Klinik Sehat Mandiri",
+    sampleIdea: "Aplikasi reservasi jadwal layanan dengan login pelanggan, halaman admin kelola jadwal, dan pengingat WhatsApp.",
+  },
+  {
+    id: "internal",
+    label: "Dashboard Tim / Stok",
+    tier: "Standard",
+    sampleName: "Catatan Stok Gudang",
+    sampleIdea: "Aplikasi internal tim dengan login staf & admin, dashboard ringkasan, pencatatan barang masuk-keluar, dan laporan bulanan.",
+  },
+  {
+    id: "commerce",
+    label: "Toko Online / SaaS",
+    tier: "Full",
+    sampleName: "Pasar Lokal Online",
+    sampleIdea: "Toko online multi-role (pembeli, penjual, admin) dengan keranjang belanja, checkout pembayaran otomatis, dan pelacakan pesanan.",
+  },
+];
+
 const TIER_OPTIONS: Array<{
   id: Tier;
   tag: string;
@@ -158,6 +202,38 @@ export function CreateProjectPage({ onCreated, onCancel }: CreateProjectPageProp
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
+
+      <section className="panel stack-sm" data-testid="starter-presets-panel">
+        <div className="row-between">
+          <strong className="subsection-title">Bingung mulai nulis? Pilih contoh cepat (opsional)</strong>
+          <span className="text-xs">Bisa langsung diubah sesuka hati</span>
+        </div>
+        <div className="preset-grid">
+          {STARTER_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="choice-card"
+              style={{ padding: "10px 12px" }}
+              onClick={() => {
+                setDisplayName(preset.sampleName);
+                setSlug(slugifyName(preset.sampleName));
+                setSlugEdited(false);
+                setIdea(preset.sampleIdea);
+                setTier(preset.tier);
+                setPreview(null);
+              }}
+            >
+              <div className="stack-xs">
+                <strong style={{ fontSize: 13.5 }}>{preset.label}</strong>
+                <span className="badge badge-accent" style={{ alignSelf: "flex-start" }}>
+                  Paket {preset.tier}
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
 
       <form className="panel stack-lg" onSubmit={handlePreview}>
         <div className="split-grid">

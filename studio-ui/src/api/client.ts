@@ -316,6 +316,7 @@ export const studioApi = {
         mcp_http_config_json: string;
         mcp_stdio_config_json: string;
         claude_cli_command: string;
+        ide_guides?: import("../types/studio").IdeGuide[];
         kickoff_prompt: string;
         steps: string[];
       };
@@ -358,6 +359,7 @@ export const studioApi = {
       };
       decisions: import("../types/studio").DecisionRecord[];
       assumptions: Array<{ relative_path: string; line: number; tag: string; text: string }>;
+      documents?: import("../types/studio").DocumentItem[];
       conditional: { state: string; api_required: boolean | null; declaration: Record<string, string> | null };
       approval_details: {
         approval_state: string;
@@ -566,4 +568,216 @@ export const studioApi = {
 
   handoffZipUrl: (slug: string, destination_name: string) =>
     `/api/projects/${encodeURIComponent(slug)}/handoff/download?destination_name=${encodeURIComponent(destination_name)}`,
+
+  updateProjectMeta: (
+    slug: string,
+    payload: { display_name?: string; idea_summary?: string; status?: "active" | "archived" }
+  ) =>
+    request<{ project: import("../types/studio").ProjectSummary }>(
+      `/api/projects/${encodeURIComponent(slug)}`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    ),
+
+  readSnapshot: (slug: string, snapshotId: string) =>
+    request<{
+      snapshot: {
+        id: string;
+        relative_path: string;
+        sha256: string;
+        status: string;
+        summary: string;
+        actor: string;
+        content: string;
+        created_at: string;
+      };
+      diff: string;
+      has_diff: boolean;
+    }>(`/api/projects/${encodeURIComponent(slug)}/snapshots/${encodeURIComponent(snapshotId)}`),
+
+  restoreSnapshot: (
+    slug: string,
+    snapshotId: string,
+    payload: { base_sha256?: string; summary?: string }
+  ) =>
+    request<{ restored: boolean; snapshot_id: string }>(
+      `/api/projects/${encodeURIComponent(slug)}/snapshots/${encodeURIComponent(snapshotId)}/restore`,
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+
+  approveConditional: (
+    slug: string,
+    payload: { decision_id: string; expected_fingerprint: string; approved_by: string }
+  ) =>
+    request<{ approved?: boolean; state?: string }>(
+      `/api/projects/${encodeURIComponent(slug)}/approve-conditional`,
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+
+  listProjectSessions: (slug: string) =>
+    request<{ sessions: import("../types/studio").SessionInfo[] }>(
+      `/api/sessions/project/${encodeURIComponent(slug)}`
+    ),
+
+  startManualMode: (sessionId: string) =>
+    request<{
+      session: import("../types/studio").SessionInfo;
+      active_question: import("../types/studio").InterviewQuestion | null;
+    }>(`/api/sessions/${encodeURIComponent(sessionId)}/manual/start`, { method: "POST" }),
+
+  updateAnswer: (
+    sessionId: string,
+    questionId: string,
+    payload: { selected_options: string[]; free_text: string }
+  ) =>
+    request<{ answer: unknown }>(
+      `/api/sessions/${encodeURIComponent(sessionId)}/answers/${encodeURIComponent(questionId)}`,
+      { method: "PUT", body: JSON.stringify(payload) }
+    ),
+
+  getGlossary: () =>
+    request<{ items: import("../types/studio").GlossaryItem[] }>("/api/glossary"),
+
+  listExamples: () =>
+    request<{ examples: import("../types/studio").ExampleProjectSummary[] }>("/api/examples"),
+
+  readExampleDoc: (exampleSlug: string, docName: string) =>
+    request<{ example_slug: string; doc_name: string; content: string }>(
+      `/api/examples/${encodeURIComponent(exampleSlug)}/${encodeURIComponent(docName)}`
+    ),
+
+  writeMcpConfig: (payload: {
+    session_id: string;
+    target: "mcp_json" | "cursor_mcp";
+    transport: "http" | "stdio";
+    confirmed: boolean;
+  }) =>
+    request<{
+      written: boolean;
+      target: string;
+      existed?: boolean;
+      preview_json?: string;
+      transport?: string;
+      kickoff_prompt?: string;
+    }>("/api/agents/mcp-config/write", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getMcpLogs: (sessionId: string) =>
+    request<{
+      session_id: string;
+      session_status: string;
+      connection: import("../types/studio").AgentConnection | null;
+      calls: Array<{
+        id: number;
+        tool: string;
+        ok: boolean;
+        duration_ms: number;
+        transport: string;
+        error?: string | null;
+        created_at: string;
+      }>;
+    }>(`/api/agents/mcp-logs/${encodeURIComponent(sessionId)}`),
+
+  testBridge: (sessionId: string) =>
+    request<{
+      ok: boolean;
+      endpoint: string;
+      session_status: string;
+      token_configured: boolean;
+      tool_count: number;
+      connection_status: string;
+      last_heartbeat_at: string | null;
+      message: string;
+    }>(`/api/agents/test-bridge/${encodeURIComponent(sessionId)}`, { method: "POST" }),
+
+  webBridgePrompt: (sessionId: string) =>
+    request<{
+      session_id: string;
+      project_slug: string;
+      pending_documents: string[];
+      prompt: string;
+    }>(`/api/sessions/${encodeURIComponent(sessionId)}/web-bridge/prompt`),
+
+  webBridgeImport: (sessionId: string, raw_response: string, apply = false) =>
+    request<{
+      applied: boolean;
+      detected_count: number;
+      saved_count: number;
+      items: Array<{
+        relative_path: string;
+        char_count: number;
+        status: string;
+        error: string | null;
+      }>;
+    }>(`/api/sessions/${encodeURIComponent(sessionId)}/web-bridge/import`, {
+      method: "POST",
+      body: JSON.stringify({ raw_response, apply }),
+    }),
+
+  listChangeRequests: (slug: string) =>
+    request<{
+      lifecycle_state: string;
+      changes: Array<{
+        change_id: string;
+        created: string;
+        summary: string;
+        source_files: string[];
+        current_state: string;
+        allowed_transitions: string[];
+        events: Array<{
+          event_id: string;
+          date: string;
+          from_state: string;
+          to_state: string;
+          reason: string;
+          decision_id: string;
+        }>;
+      }>;
+    }>(`/api/projects/${encodeURIComponent(slug)}/changes`),
+
+  createChangeRequest: (
+    slug: string,
+    payload: { summary: string; source_files: string[]; reason: string; decision_id?: string }
+  ) =>
+    request<{ change_id: string; event_id: string; to_state: string }>(
+      `/api/projects/${encodeURIComponent(slug)}/changes`,
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+
+  transitionChangeRequest: (
+    slug: string,
+    changeId: string,
+    payload: { to_state: string; reason: string; decision_id?: string }
+  ) =>
+    request<{ change_id: string; event_id: string; from_state: string; to_state: string }>(
+      `/api/projects/${encodeURIComponent(slug)}/changes/${encodeURIComponent(changeId)}/transition`,
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+
+  previewTierChange: (slug: string, new_tier: Tier) =>
+    request<{
+      slug: string;
+      old_tier: Tier;
+      new_tier: Tier;
+      activated_documents: string[];
+      deactivated_documents: string[];
+      approval_will_reset: boolean;
+      confirmation_phrase: string;
+    }>(`/api/projects/${encodeURIComponent(slug)}/tier/preview`, {
+      method: "POST",
+      body: JSON.stringify({ new_tier }),
+    }),
+
+  applyTierChange: (slug: string, new_tier: Tier, confirmation_phrase: string) =>
+    request<{ project: import("../types/studio").ProjectSummary; old_tier: Tier; new_tier: Tier }>(
+      `/api/projects/${encodeURIComponent(slug)}/tier`,
+      {
+        method: "POST",
+        body: JSON.stringify({ new_tier, confirmed: true, confirmation_phrase }),
+      }
+    ),
+
+  proposalExportUrl: (slug: string) =>
+    `/api/projects/${encodeURIComponent(slug)}/export/proposal`,
 };

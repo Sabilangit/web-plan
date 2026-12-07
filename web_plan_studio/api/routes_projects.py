@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 from pathlib import Path
 from typing import Any
 
@@ -11,11 +12,15 @@ from ..core_adapter import CoreAdapterError
 from ..document_engine import DocumentConflictError, DocumentPolicyError
 from ..models import (
     ApproveDocumentRequest,
+    ChangeTierRequest,
     CreateProjectRequest,
+    RestoreSnapshotRequest,
     TierRecommendationRequest,
     UpdateDocumentRequest,
+    UpdateProjectMetaRequest,
 )
 from ..security import StudioSecurityError, validate_project_slug
+from ..session_manager import SessionNotFoundError
 from .deps import StudioServices, require_human_auth
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -284,4 +289,144 @@ def approve_document(
             },
         ) from error
     except DocumentPolicyError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@router.patch("/{slug}")
+def update_project_meta(
+    slug: str,
+    body: UpdateProjectMetaRequest,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    try:
+        validate_project_slug(slug)
+        project = services.sessions.update_project_meta(
+            slug,
+            display_name=body.display_name,
+            idea_summary=body.idea_summary,
+            status=body.status,
+        )
+        return {"project": project}
+    except StudioSecurityError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except SessionNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.get("/{slug}/snapshots/{snapshot_id}")
+def read_document_snapshot(
+    slug: str,
+    snapshot_id: str,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    try:
+        validate_project_slug(slug)
+    except StudioSecurityError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    project = services.sessions.get_project_by_slug(slug)
+    if not project:
+        raise HTTPException(status_code=404, detail=f"Proyek '{slug}' tidak ditemukan.")
+    snap = services.sessions.get_document_snapshot_by_id(project["id"], snapshot_id)
+    if not snap:
+        raise HTTPException(status_code=404, detail="Snapshot dokumen tidak ditemukan.")
+    current_content = ""
+    try:
+        current = services.docs.read_document(slug, snap["relative_path"])
+        current_content = current["content"]
+    except (DocumentPolicyError, StudioSecurityError):
+        pass
+    diff_lines = list(
+        difflib.unified_diff(
+            current_content.splitlines(),
+            snap["content"].splitlines(),
+            fromfile=f"{snap['relative_path']} (saat ini)",
+            tofile=f"{snap['relative_path']} (snapshot {snap['created_at']})",
+            lineterm="",
+        )
+    )
+    return {
+        "snapshot": snap,
+        "diff": "\n".join(diff_lines),
+        "has_diff": len(diff_lines) > 0,
+    }
+
+
+@router.post("/{slug}/snapshots/{snapshot_id}/restore")
+def restore_document_snapshot(
+    slug: str,
+    snapshot_id: str,
+    body: RestoreSnapshotRequest,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    try:
+        validate_project_slug(slug)
+    except StudioSecurityError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    project = services.sessions.get_project_by_slug(slug)
+    if not project:
+        raise HTTPException(status_code=404, detail=f"Proyek '{slug}' tidak ditemukan.")
+    snap = services.sessions.get_document_snapshot_by_id(project["id"], snapshot_id)
+    if not snap:
+        raise HTTPException(status_code=404, detail="Snapshot dokumen tidak ditemukan.")
+    try:
+        result = services.docs.write_document(
+            slug,
+            snap["relative_path"],
+            snap["content"],
+            actor="user",
+            status="MENUNGGU PERSETUJUAN",
+            base_sha256=body.base_sha256,
+            summary=body.summary.strip() or f"Dipulihkan dari snapshot {snap['created_at']}",
+            allow_human_approval=False,
+        )
+        return {"restored": True, "document": result, "snapshot_id": snapshot_id}
+    except StudioSecurityError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error
+    except DocumentConflictError as error:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "message": str(error),
+                "relative_path": error.relative_path,
+                "expected_sha256": error.expected_sha256,
+                "actual_sha256": error.actual_sha256,
+                "disk_content": error.disk_content,
+            },
+        ) from error
+    except DocumentPolicyError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@router.post("/{slug}/tier/preview")
+def preview_project_tier_change(
+    slug: str,
+    body: ChangeTierRequest,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    try:
+        validate_project_slug(slug)
+        return services.docs.preview_tier_change(slug, body.new_tier)
+    except (StudioSecurityError, DocumentPolicyError) as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@router.post("/{slug}/tier")
+def apply_project_tier_change(
+    slug: str,
+    body: ChangeTierRequest,
+    services: StudioServices = Depends(require_human_auth),
+) -> dict[str, Any]:
+    try:
+        validate_project_slug(slug)
+    except StudioSecurityError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    expected = f"CHANGE TIER {slug} {body.new_tier}"
+    if not body.confirmed or body.confirmation_phrase.strip() != expected:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Konfirmasi perubahan skala paket wajib diisi persis: '{expected}'.",
+        )
+    try:
+        return services.docs.apply_tier_change(slug, body.new_tier)
+    except (StudioSecurityError, DocumentPolicyError) as error:
         raise HTTPException(status_code=400, detail=str(error)) from error

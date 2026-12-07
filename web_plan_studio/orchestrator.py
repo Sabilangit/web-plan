@@ -73,7 +73,12 @@ class InterviewOrchestrator:
             "brosur", "katalog", "undangan", "menu", "whatsapp", "statis", "halaman depan",
         )
 
-        if any(k in text for k in full_keywords):
+        matched_full = [k for k in full_keywords if k in text]
+        matched_standard = [k for k in standard_keywords if k in text]
+        matched_lite = [k for k in lite_keywords if k in text]
+
+        if matched_full:
+            signals = ", ".join(matched_full[:5])
             return TierRecommendationResponse(
                 recommended_tier="Full",
                 title="Skala Lengkap (Full)",
@@ -84,20 +89,29 @@ class InterviewOrchestrator:
                 ),
                 document_count=17,
                 highlights=[
+                    f"Sinyal kebutuhan terdeteksi: {signals}.",
                     "Mencakup seluruh 17 dokumen dari ide, desain, database, API, hingga keamanan.",
                     "Cocok untuk toko online, SaaS berlangganan, atau marketplace.",
                 ],
             )
-        if any(k in text for k in standard_keywords) and not any(k in text for k in lite_keywords):
+        if matched_standard:
+            signals = ", ".join(matched_standard[:5])
+            extra = (
+                " Meskipun juga ada halaman katalog/profil, kebutuhan login/pengelolaan data "
+                "membuat paket Standard jauh lebih aman."
+                if matched_lite
+                else ""
+            )
             return TierRecommendationResponse(
                 recommended_tier="Standard",
                 title="Aplikasi Kerja & Data (Standard)",
                 reason_plain=(
                     "Ide Anda membutuhkan penyimpanan data, akun/login, atau dashboard kerja, "
-                    "tetapi belum sekompleks marketplace penuh. Paket ini pas agar tetap terstruktur tanpa berlebihan."
+                    f"tetapi belum sekompleks marketplace penuh.{extra}"
                 ),
                 document_count=16,
                 highlights=[
+                    f"Sinyal kebutuhan terdeteksi: {signals}.",
                     "Mencakup fitur, alur pengguna, desain, database, dan keamanan akun.",
                     "Dokumen API hanya diisi bila ada koneksi ke layanan luar.",
                 ],
@@ -118,6 +132,12 @@ class InterviewOrchestrator:
                         "Menghindari kerumitan dokumen API jika belum dibutuhkan.",
                     ],
                 )
+        lite_highlights = [
+            "Hanya 8 dokumen inti: ide, target pengunjung, desain, daftar halaman, uji coba, dan ringkasan coding.",
+            "Paling cepat selesai agar bisa langsung ke tahap pembuatan tampilan.",
+        ]
+        if matched_lite:
+            lite_highlights.insert(0, f"Sinyal kebutuhan terdeteksi: {', '.join(matched_lite[:5])}.")
         return TierRecommendationResponse(
             recommended_tier="Lite",
             title="Cepat & Ringkas (Lite)",
@@ -126,10 +146,7 @@ class InterviewOrchestrator:
                 "yang mengarahkan pengunjung ke kontak/WhatsApp tanpa perlu login atau database rumit."
             ),
             document_count=8,
-            highlights=[
-                "Hanya 8 dokumen inti: ide, target pengunjung, desain, daftar halaman, uji coba, dan ringkasan coding.",
-                "Paling cepat selesai agar bisa langsung ke tahap pembuatan tampilan.",
-            ],
+            highlights=lite_highlights,
         )
 
     def read_global_context(self) -> dict[str, Any]:
@@ -204,6 +221,17 @@ class InterviewOrchestrator:
             for q in qa_history
             if q.get("answer")
         ]
+        all_events = self.sessions.list_events(session_id, after_id=0)
+        user_notes = [
+            {
+                "id": ev["id"],
+                "message": str((ev.get("payload") or {}).get("message", "")),
+                "target_document": (ev.get("payload") or {}).get("target_document"),
+                "created_at": ev["created_at"],
+            }
+            for ev in all_events
+            if ev.get("event_type") == "user.note"
+        ][-25:]
 
         context: dict[str, Any] = {
             "project": {
@@ -237,6 +265,7 @@ class InterviewOrchestrator:
             "documents": docs_summary["documents"],
             "decisions": decisions,
             "answered_history": answered_pairs,
+            "user_notes": user_notes,
         }
         if self.references is not None:
             context["references"] = self.references.list_all_for_agent_context(project["slug"])
@@ -251,6 +280,18 @@ class InterviewOrchestrator:
             f"- [{item['topic']}] Q: {item['prompt']} -> A ({item['answer_kind']}): "
             f"{', '.join(item['selected_options'])} {item['free_text']}".strip()
             for item in ctx["answered_history"][-12:]
+        )
+        notes_lines = "\n".join(
+            f"- [{n['target_document'] or 'umum'}] {n['message']}"
+            for n in (ctx.get("user_notes") or [])[-10:]
+            if n.get("message")
+        )
+        notes_section = (
+            "\nCATATAN & PERMINTAAN REVISI TERBARU DARI PENGGUNA (WAJIB DIPERHATIKAN):\n"
+            + notes_lines
+            + "\n"
+            if notes_lines
+            else ""
         )
         refs_info = ctx.get("references") or {}
         annotated_refs = list(refs_info.get("annotated_items") or [])
@@ -290,5 +331,172 @@ class InterviewOrchestrator:
             "mengubah status keputusan menjadi `APPROVED` tanpa persetujuan eksplisit pengguna di UI.\n"
             "8. Jangan pernah meminta atau menulis secret, password, atau API key nyata.\n"
             + ref_section
+            + notes_section
             + (f"\nRIWAYAT JAWABAN TERAKHIR (JANGAN TANYA ULANG):\n{answered_lines}\n" if answered_lines else "")
         )
+
+    def next_manual_question_spec(self, session_id: str) -> Optional[dict[str, Any]]:
+        """Return the next structured guided question for offline/manual planning mode."""
+        session = self.sessions.get_session(session_id)
+        project = self.sessions.get_project_by_id(session["project_id"])
+        if not project:
+            return None
+        topics = self.topics_for_tier(project["tier"])
+        qa_history = self.sessions.list_qa_history(session_id)
+        answered_topics = {q["topic"] for q in qa_history if q.get("answer")}
+
+        manual_prompts: dict[str, dict[str, Any]] = {
+            "ide_dan_tujuan": {
+                "question_type": "single_choice",
+                "prompt": f"Apa tujuan utama website/aplikasi '{project['display_name']}' saat pertama kali diluncurkan?",
+                "helper_text": "Pilih tujuan paling utama agar ruang lingkup tetap fokus dan cepat jadi.",
+                "options": [
+                    {"id": "info_wa", "label": "Memperkenalkan usaha & mengarahkan ke WhatsApp / kontak", "description": "Cocok untuk profil usaha, katalog, atau jasa."},
+                    {"id": "kelola_data", "label": "Membantu tim/pengguna mencatat & mengelola data harian", "description": "Ada login, form input, dan dashboard ringkas."},
+                    {"id": "transaksi", "label": "Menjual produk/layanan secara online (order / pembayaran)", "description": "Alur keranjang, checkout, atau langganan."},
+                    {"id": "portofolio", "label": "Menampilkan portofolio, karya, atau profil profesional", "description": "Fokus ke kredibilitas dan kemudahan dihubungi."},
+                ],
+                "target_doc": "01-project-brief.md",
+            },
+            "target_pengguna": {
+                "question_type": "multiple_choice",
+                "prompt": "Siapa saja yang akan memakai website/aplikasi ini, dan lewat perangkat apa mereka paling sering mengaksesnya?",
+                "helper_text": "Boleh pilih lebih dari satu atau tambahkan penjelasan di bawah.",
+                "options": [
+                    {"id": "hp_pelanggan", "label": "Pelanggan / pengunjung umum (mayoritas lewat HP)", "description": "Tampilan harus ringan dan nyaman di layar ponsel."},
+                    {"id": "laptop_tim", "label": "Tim internal / staf (mayoritas lewat laptop/desktop)", "description": "Fokus ke kecepatan input data dan tabel yang jelas."},
+                    {"id": "admin_owner", "label": "Pemilik usaha / admin pengelola konten", "description": "Perlu cara mudah memperbarui konten atau melihat ringkasan."},
+                ],
+                "target_doc": "03-user-personas.md",
+            },
+            "aktivitas_dan_fitur": {
+                "question_type": "text",
+                "prompt": "Ceritakan 3–5 aktivitas paling penting yang harus bisa dilakukan pengguna di versi pertama (MVP).",
+                "helper_text": "Tulis singkat dengan bahasa sehari-hari, misal: '1. Login staf, 2. Catat pesanan masuk, 3. Lihat rekap harian'.",
+                "options": [],
+                "target_doc": "02-product-requirements.md",
+            },
+            "mvp_dan_prioritas": {
+                "question_type": "text",
+                "prompt": "Fitur apa saja yang BISA DITUNDA dulu (NOT NOW) agar versi pertama cepat selesai?",
+                "helper_text": "Menentukan batas 'belum dulu' mencegah AI membuat fitur berlebihan.",
+                "options": [],
+                "target_doc": "05-feature-specification.md",
+            },
+            "halaman_dan_navigasi": {
+                "question_type": "multiple_choice",
+                "prompt": "Halaman apa saja yang wajib ada di website/aplikasi ini?",
+                "helper_text": "Centang yang perlu, atau tulis halaman tambahan di kolom bebas.",
+                "options": [
+                    {"id": "home", "label": "Beranda / Landing Page", "description": "Ringkasan nilai utama & ajakan aksi."},
+                    {"id": "katalog", "label": "Katalog Produk / Layanan / Menu", "description": "Daftar item dengan foto, harga, dan detail."},
+                    {"id": "tentang", "label": "Tentang Kami & Testimoni", "description": "Cerita brand dan bukti kepercayaan."},
+                    {"id": "kontak", "label": "Kontak / Lokasi / Formulir Pesan", "description": "Tombol WhatsApp, peta, atau form kontak."},
+                    {"id": "dashboard", "label": "Dashboard / Area Pengguna (Login)", "description": "Halaman kerja setelah masuk akun."},
+                ],
+                "target_doc": "07-page-specification.md",
+            },
+            "arah_visual": {
+                "question_type": "single_choice",
+                "prompt": "Nuansa tampilan seperti apa yang paling cocok untuk brand Anda?",
+                "helper_text": "Tip: Anda juga bisa mengunggah screenshot contoh di menu 'Referensi Desain'.",
+                "options": [
+                    {"id": "hangat", "label": "Hangat, ramah, dan bersih (editorial / UMKM modern)", "description": "Latar terang hangat, foto besar, tipografi nyaman dibaca."},
+                    {"id": "profesional", "label": "Tegas, rapi, dan korporat modern", "description": "Warna netral + aksen biru/hijau tua, struktur presisi."},
+                    {"id": "minimalis", "label": "Minimalis & fokus ke konten / karya", "description": "Banyak ruang kosong, monokrom + satu warna aksen."},
+                    {"id": "gelap", "label": "Modern gelap (dark theme) bernuansa teknologi", "description": "Latar gelap dengan kontras teks tajam."},
+                ],
+                "target_doc": "06-visual-direction.md",
+            },
+            "design_system": {
+                "question_type": "single_choice",
+                "prompt": "Apakah Anda sudah memiliki warna brand, logo, atau font tertentu?",
+                "helper_text": "Jika belum ada, tuliskan kesan warna yang disukai atau klik Minta rekomendasi AI.",
+                "options": [
+                    {"id": "sudah_ada", "label": "Sudah punya logo & warna brand (tulis di catatan bawah)", "description": "Sebutkan warna utamanya, mis. hijau tua & krem."},
+                    {"id": "belum_ada", "label": "Belum punya — buat palet warna yang cocok dari arah visual", "description": "Gunakan standar kontras tinggi yang mudah dibaca."},
+                ],
+                "target_doc": "08-design-system.md",
+            },
+            "login_role_akses": {
+                "question_type": "single_choice",
+                "prompt": "Bagaimana aturan login dan pembagian peran pengguna di aplikasi ini?",
+                "helper_text": "Pilih skema paling sederhana yang memenuhi kebutuhan keamanan Anda.",
+                "options": [
+                    {"id": "single_admin", "label": "Hanya Admin yang login (pengunjung umum tanpa akun)", "description": "Paling sederhana dan aman."},
+                    {"id": "user_admin", "label": "Dua peran: Pengguna/Anggota dan Admin", "description": "Pengguna hanya melihat datanya sendiri."},
+                    {"id": "multi_role", "label": "Lebih dari dua peran (mis. Owner, Staf, Pelanggan)", "description": "Tuliskan detail peran di kolom catatan."},
+                ],
+                "target_doc": "12-security-specification.md",
+            },
+            "data_dan_database": {
+                "question_type": "text",
+                "prompt": "Data utama apa saja yang perlu disimpan secara permanen?",
+                "helper_text": "Contoh: data pelanggan, daftar produk, transaksi pesanan, jadwal booking.",
+                "options": [],
+                "target_doc": "10-database-schema.md",
+            },
+            "integrasi_teknis": {
+                "question_type": "multiple_choice",
+                "prompt": "Apakah aplikasi perlu terhubung ke layanan luar (integrasi)?",
+                "helper_text": "Pilih layanan yang benar-benar diperlukan pada versi pertama.",
+                "options": [
+                    {"id": "none", "label": "Tidak ada integrasi eksternal khusus", "description": "Semua berjalan mandiri di aplikasi."},
+                    {"id": "wa", "label": "Tautan / notifikasi WhatsApp", "description": "Mengarahkan pesan atau notifikasi ke WA."},
+                    {"id": "email", "label": "Pengiriman Email (verifikasi / notifikasi)", "description": "Notifikasi otomatis lewat email."},
+                    {"id": "payment", "label": "Payment Gateway (Midtrans / Xendit / QRIS)", "description": "Pembayaran otomatis & status transaksi."},
+                ],
+                "target_doc": "09-technical-architecture.md",
+            },
+            "keamanan": {
+                "question_type": "single_choice",
+                "prompt": "Apakah aplikasi menyimpan data sensitif (seperti data pribadi, keuangan, atau dokumen rahasia)?",
+                "helper_text": "Ini menentukan ketatnya aturan enkripsi, audit log, dan izin akses.",
+                "options": [
+                    {"id": "dasar", "label": "Data standar saja (nama, kontak, konten katalog)", "description": "Standar keamanan login & validasi input."},
+                    {"id": "sensitif", "label": "Ya, ada data sensitif/transaksi yang wajib dilindungi ketat", "description": "Perlu isolasi akses ketat & pencatatan aktivitas."},
+                ],
+                "target_doc": "12-security-specification.md",
+            },
+            "roadmap": {
+                "question_type": "single_choice",
+                "prompt": "Target kecepatan rilis versi pertama seperti apa yang Anda inginkan?",
+                "helper_text": "Membantu membagi urutan pengerjaan menjadi fase yang realistis.",
+                "options": [
+                    {"id": "cepat", "label": "Secepat mungkin (MVP inti dulu dalam 1–2 minggu)", "description": "Fokus ke fitur paling vital."},
+                    {"id": "bertahap", "label": "Bertahap & rapi (Fondasi → Fitur Inti → Poles)", "description": "Seimbang antara kecepatan dan kelengkapan."},
+                ],
+                "target_doc": "13-project-roadmap.md",
+            },
+            "acceptance_criteria": {
+                "question_type": "text",
+                "prompt": "Hal apa yang harus berhasil saat Anda mencoba website ini nanti agar dianggap 'berhasil dan siap pakai'?",
+                "helper_text": "Contoh: 'Pengunjung di HP bisa buka katalog dalam <3 detik dan klik pesan ke WhatsApp dengan teks otomatis'.",
+                "options": [],
+                "target_doc": "14-acceptance-criteria.md",
+            },
+            "validasi": {
+                "question_type": "confirmation",
+                "prompt": "Seluruh topik utama sudah terjawab! Apakah Anda siap meninjau dokumen di menu 'Dokumen Rencana' dan menyetujuinya di 'Tinjau & Setujui'?",
+                "helper_text": "Setelah ini Anda dapat menyempurnakan dokumen secara manual atau menghubungkan AI agent untuk merapikan spesifikasi final.",
+                "options": [],
+                "target_doc": "15-decision-log.md",
+            },
+            "coding_handoff": {
+                "question_type": "info",
+                "prompt": "Langkah terakhir: lengkapi dokumen yang masih memiliki placeholder, setujui di halaman 'Tinjau & Setujui', lalu buat paket siap coding di 'Paket Siap Coding'.",
+                "helper_text": "Anda tetap bisa menghubungkan AI agent kapan saja untuk membantu mengisi draf dokumen secara otomatis.",
+                "options": [],
+                "target_doc": "17-coding-handoff.md",
+            },
+        }
+
+        for topic in topics:
+            tid = topic["id"]
+            if tid not in answered_topics and tid in manual_prompts:
+                spec = dict(manual_prompts[tid])
+                spec["topic"] = tid
+                spec["stage"] = topic["stage"]
+                spec["topic_label"] = topic["label"]
+                return spec
+        return None
